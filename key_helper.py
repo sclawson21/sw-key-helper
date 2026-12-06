@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.11.6"
+VERSION = "1.12.0"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -179,7 +179,7 @@ DEFAULTS = {
     "interact_key": "f",        # Fortnite's Interact key (Settings): traits, Potion Grab, fishing
     # --- Inventory (LMS Droid Tycoon website) ---
     "inventory_player": "",     # which website player F9/F10 update (pick it in the tray menu)
-    "kyber_default": "n",       # Kyber colour for added droids: n=Not Activated, g, b, p
+    "kyber_default": "n",       # Kyber colour for added droids: n=Not Activated, g, b, p, y
     "inv_add_key": "f9",        # (older setting - the "hotkeys" list below is used now)
     "inv_remove_key": "f10",
     # --- Hotkeys (change them in the app window: Hotkeys tab) ---
@@ -687,9 +687,9 @@ def rebirth_hotkey(step):
             done = fields.get("done") or {}
             levels = sorted(set(int(x) for x in (done.get(cycle) or [])))
             if step > 0:
-                nxt = next((n for n in range(1, 41) if n not in levels), None)
+                nxt = next((n for n in range(1, REBIRTH_MAX + 1) if n not in levels), None)
                 if nxt is None:
-                    notify(f"{player['name']}: all 40 rebirths are already done", 5)
+                    notify(f"{player['name']}: all {REBIRTH_MAX} rebirths are already done", 5)
                     return
                 levels = sorted(levels + [nxt])
                 msg = f"\u2714 Rebirth {nxt} complete!"
@@ -2325,9 +2325,9 @@ def _kyber_colour(line):
     on_card = np.median(cv2.cvtColor(word0, cv2.COLOR_BGR2HSV)[:, :, 2]) < 60
     c = {} if on_card else _word_colours(line)    # droid screen: background-free shares
     if c:
-        top = max(("green", "blue", "purple"), key=lambda k: c[k])
+        top = max(("yellow", "green", "blue", "purple"), key=lambda k: c[k])
         if c[top] >= 0.30:
-            return {"green": "g", "blue": "b", "purple": "p"}[top]
+            return {"yellow": "y", "green": "g", "blue": "b", "purple": "p"}[top]
     word = _variant_word(line)
     hsv = cv2.cvtColor(word, cv2.COLOR_BGR2HSV)
     if np.median(hsv[:, :, 2]) < 60:              # blueprint card: text on a black bar
@@ -2340,7 +2340,9 @@ def _kyber_colour(line):
     sat, hue = np.median(px[:, 1]), np.median(px[:, 0])
     if sat < 60:
         return "n"
-    if 25 <= hue <= 88:
+    if 14 <= hue < 36:
+        return "y"
+    if 36 <= hue <= 88:
         return "g"
     if 88 < hue <= 125:
         return "b"
@@ -2539,8 +2541,8 @@ def read_held_card(bgr):
 VARIANT_KEY = {"DEFAULT": "0", "GOLD": "1", "DIAMOND": "2", "RAINBOW": "3",
                "BESKAR": "4", "GALACTIC": "5", "STELLAR": "6",
                "SCOURGE": "8"}            # same keys as the website (Kyber = "7n"/"7g"/...)
-KYBER_KEYS = ["7n", "7g", "7b", "7p"]
-KYBER_NAMES = {"n": "Not Activated", "g": "Green", "b": "Blue", "p": "Purple"}
+KYBER_KEYS = ["7n", "7g", "7b", "7p", "7y"]
+KYBER_NAMES = {"n": "Not Activated", "g": "Green", "b": "Blue", "p": "Purple", "y": "Yellow"}
 _players = {"list": []}
 
 
@@ -4070,18 +4072,24 @@ def select_area(root):
 
 
 # ---------------------------------------------------- next rebirth (overlay) ---
-# Same rebirth list as the LMS Droid Tycoon website: per cycle, 40 levels of
+# Same rebirth list as the app's Rebirth page: per cycle, 50 levels of
 # "Droid tier,Droid tier,Droid tier" (b g d r s x t k = Basic..Kyber).
 REBIRTH_CYCLES = [
-    "CB b,Pit b,DRK-1 Probe b|BDX Explorer b,2BB b,Bal-Core b|A-LT b,BU-4D b,R9 g|ARG g,B1 Security g,Groundmech b|BU-4D g,HOV-R g,R9 d|A-LT d,ARG d,Groundmech g|BU-4D d,B1 Security d,BB g|HOV-R d,LO g,Util-Tec g|TRAK-R g,R6 g,Groundmech r|Strike-Orb g,Haul-R r,LO r|AMP Walker r,B1 Heavy r,BB9 b|Proto-Roller g,Mecha-Droid b,Mono-WLKR b|R7 b,Cyclo-Grav b,B2-RP b|Opti-STRK b,Mono-WLKR g,Mecha-Droid g|B2-RP g,BB9 g,R7 g|Opti-STRK g,Mono-WLKR d,Proto-Roller d|B2-RP d,Cyclo-Grav d,Mecha-Droid d|BB9 d,R7 d,Mono-WLKR r|B2-RP r,Cyclo-Grav r,Proto-Roller r|R7 r,Opti-STRK r,Mecha-Droid r|BB s,ORB-Walker s,Groundmech s|AMP Walker s,B1 Heavy s,Proto-Roller s|Opti-STRK s,Mono-WLKR s,R7 s|BB9 s,Cyclo-Grav s,MO-TRAK b|B2-RP s,IG b,DRFT-R g|CYCLENS g,Loadlifter d,RIC-1200 r|KX d,TRI-TEK r,Snow Mouse s|Proto-Roller x,MO-TRAK r,DRFT-R s|Mono-WLKR x,Mecha-Droid x,IG s|B2-RP x,CYCLENS s,Loadlifter x|SEN-TRI t,Proto-Roller s,KX s|ORB-Walker x,Opti-Pod x,RIC s|B1 Heavy t,Cyclo-Grav x,DRFT-R x|Groundmech t,BB t,CYCLENS x|BB9 t,IG t,Snow Mouse t|BDX Explorer k,2BB k,A-LT k|B1 Heavy k,Groundmech k,BB k|R2 k,R6 k,BB9 k|R7 k,Proto-Roller k,IG k|Snow Mouse k,DRFT-R k,CYCLENS k",
-    "ID10 b,Mouse b,Gonk b|ROLL-R b,Senate Hovercam b,NAV-EX b|R4 b,VECT-Arm b,BDX Explorer g|2BB g,Bal-Core g,ORB-Walker b|R4 g,VECT-Arm g,NAV-EX g|Gunrunner b,2BB d,Bal-Core d|ROLL-R d,BDX Explorer d,R2 g|R4 d,B2 Super g,Gunrunner g|NAV-EX r,Strike-Orb g,AMP Walker g|VECT-Arm r,R2 d,B2 Super d|Bal-Core r,Strike-Orb d,B2 Heavy d|ORB-Walker r,R2 r,BB9 b|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|LO s,R6 s,Haul-R s|SEN-TRI s,Strike-Orb s,Proto-Roller s|BB9 s,Cyclo-Grav s,B2-RP s|Opti-STRK s,B2-RP s,Snow Mouse b|Mono-WLKR s,TRI-TEK g,RIC-1200 b|KX g,DRFT-R d,IG r|LEP d,Loadlifter r,MO-TRAK s|Mecha-Droid x,Snow Mouse r,TRI-TEK s|Cyclo-Grav x,R7 x,RIC s|Opti-STRK x,KX s,DRFT-R x|B2 Super t,B2-RP s,Loadlifter s|Gunrunner x,B1 Heavy x,LEP s|R2 t,Opti-STRK x,KX x|R6 t,LO t,RIC x|R7 t,DRFT-R t,CYCLENS t|B1 Security k,R4 k,R9 k|LO k,TRAK-R k,ORB-Walker k|B2 Super k,B2 Heavy k,B2-RP k|Mecha-Droid k,Cyclo-Grav k,KX k|RIC k,Loadlifter k,LEP k",
-    "Mouse b,Pit b,Gonk b|R3 b,2BB b,Senate Hovercam b|R8 b,R5 b,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,2BB r,B1 Security r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|B2 Super s,Opti-Pod s,R2 s|Gunrunner s,LNG-Shot s,B2-RP s|Mono-WLKR s,Cyclo-Grav s,Mecha-Droid s|BB9 s,B2-RP s,RIC b|Proto-Roller s,Loadlifter b,MO-TRAK g|LEP g,TRI-TEK d,Snow Mouse r|RIC-1200 d,IG r,DRFT-R s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,DRFT-R x|B2 Heavy t,Mecha-Droid s,RIC-1200 s|Groundmech x,BB x,MO-TRAK s|TRAK-R t,Mono-WLKR x,Loadlifter x|ORB-Walker t,B2 Super t,LEP x|Proto-Roller t,KX t,RIC t|ARG k,Senate Hovercam k,BU-4D k|Strike-Orb k,AMP Walker k,Util-Tec k|Haul-R k,LNG-Shot k,Opti-STRK k|Mono-WLKR k,BB9 k,RIC-1200 k|MO-TRAK k,TRI-TEK k,IG k",
-    "ID10 b,Pit b,DRK-1 Probe b|R3 b,2BB b,Senate Hovercam b|R5 g,R8 g,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,B1 Security r,2BB r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|Bal-Core d,Groundmech d,TRAK-R r|B2 Heavy d,B2 Super r,B2-RP b|Util-Tec r,BB9 b,R7 g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|B2-RP g,BB9 g,R7 d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|AMP Walker s,Groundmech s,Haul-R s|Gunrunner s,Strike-Orb s,B2 Super s|Mono-WLKR s,Cyclo-Grav s,B2-RP s|Mecha-Droid s,Proto-Roller s,MO-TRAK b|Opti-STRK s,TRI-TEK b,DRFT-R g|CYCLENS g,LEP d,MO-TRAK r|RIC-1200 d,Snow Mouse r,Loadlifter s|Opti-STRK x,IG r,KX s|BB9 x,R7 x,TRI-TEK s|Mono-WLKR x,CYCLENS s,IG x|TRAK-R t,Cyclo-Grav s,TRI-TEK s|R2 x,R6 x,IG s|B2 Heavy t,BB9 x,RIC-1200 x|Strike-Orb t,AMP Walker t,MO-TRAK x|B2-RP t,Loadlifter t,LEP t|NAV-EX k,Bal-Core k,VECT-Arm k|SEN-TRI k,Opti-Pod k,Gunrunner k|B1 Heavy k,Groundmech k,R7 k|Proto-Roller k,B2-RP k,Snow Mouse k|DRFT-R k,CYCLENS k,KX k",
-    "ID10 b,Mouse b,Gonk b|Imperial Probe g,2BB b,ROLL-R b|R4 b,VECT-Arm b,BDX Explorer g|B1 Battle g,R9 g,B1 Security g|R3 g,Bal-Core g,R4 g|2BB d,BDX Explorer d,Gunrunner b|R5 d,ROLL-R d,R2 g|R8 d,B1 Battle d,B2 Super g|NAV-EX r,Strike-Orb g,AMP Walker g|Imperial Probe s,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super g,B2 Heavy g,R2 d|Groundmech d,TRAK-R d,Util-Tec r|B2 Heavy d,B2 Super d,B2-RP b|BB9 b,R7 g,Proto-Roller g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|BB9 g,B2-RP g,R7 d|Opti-STRK d,Cyclo-Grav d,Mecha-Droid r|B2-RP r,BB9 r,R7 r|LO s,Strike-Orb s,Haul-R s|SEN-TRI s,R6 s,Gunrunner s|BB9 s,Cyclo-Grav s,B2-RP s|Mono-WLKR s,Opti-STRK s,MO-TRAK b|Mecha-Droid s,RIC b,TRI-TEK g|CYCLENS g,LEP d,Snow Mouse r|RIC-1200 d,IG r,Loadlifter s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,CYCLENS x|AMP Walker t,Opti-STRK s,Snow Mouse s|LO x,TRAK-R x,DRFT-R s|Util-Tec t,R7 x,TRI-TEK x|Haul-R t,LNG-Shot t,IG x|Mecha-Droid t,RIC-1200 t,MO-TRAK t|Mouse k,ROLL-R k,HOV-R k|BB k,R2 k,R6 k|LO k,TRAK-R k,Mecha-Droid k|Cyclo-Grav k,Opti-STRK k,RIC k|Loadlifter k,LEP k,RIC-1200 k",
-    "Gonk b,Mouse b,ID10 b|Pit b,EG-58 b,2BB b|R3 b,R4 b,ROLL-R b|EG-58 g,R9 g,B1 Security g|Gonk g,R5 g,VECT-Arm g|EGL b,EG-58 d,2BB d|KT b,R4 d,R9 d|MPH b,B1 Security d,NAV-EX d|Gonk d,EGL g,Strike-Orb g|Groundmech b,TRAK-R b,AMP Walker b|B2 Super b,Haul-R b,R2 b|Gonk r,Groundmech g,TRAK-R g|KT g,MPH g,Proto-Roller b|EGL d,B2 Super g,B2-RP b|JO9-4MN b,KT d,MPH d|PLNK b,BB9 b,R7 g|EGL r,JO9-4MN g,Mecha-Droid b|KT r,MPH r,PLNK g|JO9-4MN d,Proto-Roller g,R7 d|PLNK r,Mecha-Droid r,B2-RP r|Gonk s,EGL s,Haul-R s|KT s,Groundmech s,R2 s|MPH s,JO9-4MN s,BB9 s|PLNK s,Proto-Roller s,ECG b|R7 s,IG b,Loadlifter b|MO-TRAK g,ECG g,DRFT-R d|CYCLENS r,Snow Mouse r,TRI-TEK s|EGL x,JO9-4MN x,BB9 x|KT x,PLNK x,IG s|MPH x,B2-RP x,DRFT-R x|EGL t,EG-58 s,Snow Mouse s|ECG x,TRAK-R x,CYCLENS s|KT t,Cyclo-Grav x,TRI-TEK x|MPH t,Haul-R t,IG x|JO9-4MN t,PLNK t,ECG t|Gonk k,EG-58 k,ROLL-R k|EGL k,R2 k,B2 Super k|KT k,MPH k,Snow Mouse k|JO9-4MN k,Cyclo-Grav k,TRI-TEK k|PLNK k,ECG k,DRFT-R k",
+    "CB b,Pit b,DRK-1 Probe b|BDX Explorer b,2BB b,Bal-Core b|A-LT b,BU-4D b,R9 g|ARG g,B1 Security g,Groundmech b|BU-4D g,HOV-R g,R9 d|A-LT d,ARG d,Groundmech g|BU-4D d,B1 Security d,BB g|HOV-R d,LO g,Util-Tec g|TRAK-R g,R6 g,Groundmech r|Strike-Orb g,Haul-R r,LO r|AMP Walker r,B1 Heavy r,BB9 b|Proto-Roller g,Mecha-Droid b,Mono-WLKR b|R7 b,Cyclo-Grav b,B2-RP b|Opti-STRK b,Mono-WLKR g,Mecha-Droid g|B2-RP g,BB9 g,R7 g|Opti-STRK g,Mono-WLKR d,Proto-Roller d|B2-RP d,Cyclo-Grav d,Mecha-Droid d|BB9 d,R7 d,Mono-WLKR r|B2-RP r,Cyclo-Grav r,Proto-Roller r|R7 r,Opti-STRK r,Mecha-Droid r|BB s,ORB-Walker s,Groundmech s|AMP Walker s,B1 Heavy s,Proto-Roller s|Opti-STRK s,Mono-WLKR s,R7 s|BB9 s,Cyclo-Grav s,MO-TRAK b|B2-RP s,IG b,DRFT-R g|CYCLENS g,Loadlifter d,RIC-1200 r|KX d,TRI-TEK r,Snow Mouse s|Proto-Roller x,MO-TRAK r,DRFT-R s|Mono-WLKR x,Mecha-Droid x,IG s|B2-RP x,CYCLENS s,Loadlifter x|SEN-TRI t,Proto-Roller s,KX s|ORB-Walker x,Opti-Pod x,RIC s|B1 Heavy t,Cyclo-Grav x,DRFT-R x|Groundmech t,BB t,CYCLENS x|BB9 t,IG t,Snow Mouse t|BDX Explorer k,2BB k,A-LT k|B1 Heavy k,Groundmech k,BB k|R2 k,R6 k,BB9 k|R7 k,Proto-Roller k,IG k|Snow Mouse k,DRFT-R k,CYCLENS k|SEN-TRI x,SKM-MR t,TDA k|HV-EE t,PLNK k,LNG-Shot k|ARM-CORE t,Gunrunner k,ECG kb|FUS-3 k,EGL kb,LEP kb|SRV-O t,B2 Heavy kb,Haul-R kp|RO-TOR k,PZ kb,MPH kp|BI-Bit kb,TRI-TEK kp,Strike-Orb kp|STRD-3 kb,Util-Tec kp,SEN-TRI ky|OPT-AR kp,B2 Super kp,TRAK-R ky|N-UL kp,RIC-1200 ky,JO9-4MN ky",
+    "ID10 b,Mouse b,Gonk b|ROLL-R b,Senate Hovercam b,NAV-EX b|R4 b,VECT-Arm b,BDX Explorer g|2BB g,Bal-Core g,ORB-Walker b|R4 g,VECT-Arm g,NAV-EX g|Gunrunner b,2BB d,Bal-Core d|ROLL-R d,BDX Explorer d,R2 g|R4 d,B2 Super g,Gunrunner g|NAV-EX r,Strike-Orb g,AMP Walker g|VECT-Arm r,R2 d,B2 Super d|Bal-Core r,Strike-Orb d,B2 Heavy d|ORB-Walker r,R2 r,BB9 b|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|LO s,R6 s,Haul-R s|SEN-TRI s,Strike-Orb s,Proto-Roller s|BB9 s,Cyclo-Grav s,B2-RP s|Opti-STRK s,B2-RP s,Snow Mouse b|Mono-WLKR s,TRI-TEK g,RIC-1200 b|KX g,DRFT-R d,IG r|LEP d,Loadlifter r,MO-TRAK s|Mecha-Droid x,Snow Mouse r,TRI-TEK s|Cyclo-Grav x,R7 x,RIC s|Opti-STRK x,KX s,DRFT-R x|B2 Super t,B2-RP s,Loadlifter s|Gunrunner x,B1 Heavy x,LEP s|R2 t,Opti-STRK x,KX x|R6 t,LO t,RIC x|R7 t,DRFT-R t,CYCLENS t|B1 Security k,R4 k,R9 k|LO k,TRAK-R k,ORB-Walker k|B2 Super k,B2 Heavy k,B2-RP k|Mecha-Droid k,Cyclo-Grav k,KX k|RIC k,Loadlifter k,LEP k|X-ONK x,LNG-Shot t,LOM k|QIK-BIT t,JO9-4MN k,EGL k|OPT-AR t,BB k,LNG-Shot kb|BI-Bit k,SEN-TRI kb,KT kb|LOW-MO t,PLNK kb,CYCLENS kp|KL-NK k,Haul-R kb,ECG kp|N-UL kb,MO-TRAK kp,RIC-1200 kp|AX-L kb,Groundmech kp,IG ky|STRD-3 kp,Opti-Pod kp,B1 Heavy ky|RO-TOR kp,Util-Tec ky,MPH ky",
+    "Mouse b,Pit b,Gonk b|R3 b,2BB b,Senate Hovercam b|R8 b,R5 b,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,2BB r,B1 Security r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|B2 Super s,Opti-Pod s,R2 s|Gunrunner s,LNG-Shot s,B2-RP s|Mono-WLKR s,Cyclo-Grav s,Mecha-Droid s|BB9 s,B2-RP s,RIC b|Proto-Roller s,Loadlifter b,MO-TRAK g|LEP g,TRI-TEK d,Snow Mouse r|RIC-1200 d,IG r,DRFT-R s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,DRFT-R x|B2 Heavy t,Mecha-Droid s,RIC-1200 s|Groundmech x,BB x,MO-TRAK s|TRAK-R t,Mono-WLKR x,Loadlifter x|ORB-Walker t,B2 Super t,LEP x|Proto-Roller t,KX t,RIC t|ARG k,Senate Hovercam k,BU-4D k|Strike-Orb k,AMP Walker k,Util-Tec k|Haul-R k,LNG-Shot k,Opti-STRK k|Mono-WLKR k,BB9 k,RIC-1200 k|MO-TRAK k,TRI-TEK k,IG k|AXI-POD x,SEN-TRI t,TDA k|STRD-3 t,R6 k,LO k|SCRP-R t,B1 Heavy k,JO9-4MN kb|SRV-O k,MPH kb,Opti-Pod kb|FUS-3 t,EGL kb,Gunrunner kp|ORB-XL k,KT kb,R2 kp|RIV-3T kb,Snow Mouse kp,CYCLENS kp|MO-TRO kb,PLNK kp,PZ ky|LOW-MO kp,ORB-Walker kp,ECG ky|HV-EE kp,KX ky,BB ky",
+    "ID10 b,Pit b,DRK-1 Probe b|R3 b,2BB b,Senate Hovercam b|R5 g,R8 g,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,B1 Security r,2BB r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|Bal-Core d,Groundmech d,TRAK-R r|B2 Heavy d,B2 Super r,B2-RP b|Util-Tec r,BB9 b,R7 g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|B2-RP g,BB9 g,R7 d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|AMP Walker s,Groundmech s,Haul-R s|Gunrunner s,Strike-Orb s,B2 Super s|Mono-WLKR s,Cyclo-Grav s,B2-RP s|Mecha-Droid s,Proto-Roller s,MO-TRAK b|Opti-STRK s,TRI-TEK b,DRFT-R g|CYCLENS g,LEP d,MO-TRAK r|RIC-1200 d,Snow Mouse r,Loadlifter s|Opti-STRK x,IG r,KX s|BB9 x,R7 x,TRI-TEK s|Mono-WLKR x,CYCLENS s,IG x|TRAK-R t,Cyclo-Grav s,TRI-TEK s|R2 x,R6 x,IG s|B2 Heavy t,BB9 x,RIC-1200 x|Strike-Orb t,AMP Walker t,MO-TRAK x|B2-RP t,Loadlifter t,LEP t|NAV-EX k,Bal-Core k,VECT-Arm k|SEN-TRI k,Opti-Pod k,Gunrunner k|B1 Heavy k,Groundmech k,R7 k|Proto-Roller k,B2-RP k,Snow Mouse k|DRFT-R k,CYCLENS k,KX k|LUG-G x,PZ t,LNG-Shot k|ORB-XL t,ORB-Walker k,Util-Tec k|TOR-Q t,RIC k,PLNK kb|SCRP-R k,ECG kb,LO kb|AXI-POD t,BB kb,JO9-4MN kp|MO-TRO k,R6 kb,AMP Walker kp|X-ONK kb,EGL kp,MPH kp|BI-Bit kb,R2 kp,KT ky|SRV-O kp,TDA kp,Haul-R ky|SKM-MR kp,Loadlifter ky,Strike-Orb ky",
+    "ID10 b,Mouse b,Gonk b|Imperial Probe g,2BB b,ROLL-R b|R4 b,VECT-Arm b,BDX Explorer g|B1 Battle g,R9 g,B1 Security g|R3 g,Bal-Core g,R4 g|2BB d,BDX Explorer d,Gunrunner b|R5 d,ROLL-R d,R2 g|R8 d,B1 Battle d,B2 Super g|NAV-EX r,Strike-Orb g,AMP Walker g|Imperial Probe s,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super g,B2 Heavy g,R2 d|Groundmech d,TRAK-R d,Util-Tec r|B2 Heavy d,B2 Super d,B2-RP b|BB9 b,R7 g,Proto-Roller g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|BB9 g,B2-RP g,R7 d|Opti-STRK d,Cyclo-Grav d,Mecha-Droid r|B2-RP r,BB9 r,R7 r|LO s,Strike-Orb s,Haul-R s|SEN-TRI s,R6 s,Gunrunner s|BB9 s,Cyclo-Grav s,B2-RP s|Mono-WLKR s,Opti-STRK s,MO-TRAK b|Mecha-Droid s,RIC b,TRI-TEK g|CYCLENS g,LEP d,Snow Mouse r|RIC-1200 d,IG r,Loadlifter s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,CYCLENS x|AMP Walker t,Opti-STRK s,Snow Mouse s|LO x,TRAK-R x,DRFT-R s|Util-Tec t,R7 x,TRI-TEK x|Haul-R t,LNG-Shot t,IG x|Mecha-Droid t,RIC-1200 t,MO-TRAK t|Mouse k,ROLL-R k,HOV-R k|BB k,R2 k,R6 k|LO k,TRAK-R k,Mecha-Droid k|Cyclo-Grav k,Opti-STRK k,RIC k|Loadlifter k,LEP k,RIC-1200 k|RO-TOR x,Opti-Pod t,ECG k|N-UL t,KT k,MPH k|LOW-MO t,ORB-Walker k,KX kb|LUG-G k,PZ kb,B1 Heavy kb|SCRP-R t,SEN-TRI kb,Gunrunner kp|QIK-BIT k,LOM kb,Opti-Pod kp|ARM-CORE kb,DRFT-R kp,JO9-4MN kp|AXI-POD kb,Mono-WLKR kp,AMP Walker ky|ORB-XL kp,LNG-Shot kp,PLNK ky|TOR-Q kp,EGL ky,Snow Mouse ky",
+    "Gonk b,Mouse b,ID10 b|Pit b,EG-58 b,2BB b|R3 b,R4 b,ROLL-R b|EG-58 g,R9 g,B1 Security g|Gonk g,R5 g,VECT-Arm g|EGL b,EG-58 d,2BB d|KT b,R4 d,R9 d|MPH b,B1 Security d,NAV-EX d|Gonk d,EGL g,Strike-Orb g|Groundmech b,TRAK-R b,AMP Walker b|B2 Super b,Haul-R b,R2 b|Gonk r,Groundmech g,TRAK-R g|KT g,MPH g,Proto-Roller b|EGL d,B2 Super g,B2-RP b|JO9-4MN b,KT d,MPH d|PLNK b,BB9 b,R7 g|EGL r,JO9-4MN g,Mecha-Droid b|KT r,MPH r,PLNK g|JO9-4MN d,Proto-Roller g,R7 d|PLNK r,Mecha-Droid r,B2-RP r|Gonk s,EGL s,Haul-R s|KT s,Groundmech s,R2 s|MPH s,JO9-4MN s,BB9 s|PLNK s,Proto-Roller s,ECG b|R7 s,IG b,Loadlifter b|MO-TRAK g,ECG g,DRFT-R d|CYCLENS r,Snow Mouse r,TRI-TEK s|EGL x,JO9-4MN x,BB9 x|KT x,PLNK x,IG s|MPH x,B2-RP x,DRFT-R x|EGL t,EG-58 s,Snow Mouse s|ECG x,TRAK-R x,CYCLENS s|KT t,Cyclo-Grav x,TRI-TEK x|MPH t,Haul-R t,IG x|JO9-4MN t,PLNK t,ECG t|Gonk k,EG-58 k,ROLL-R k|EGL k,R2 k,B2 Super k|KT k,MPH k,Snow Mouse k|JO9-4MN k,Cyclo-Grav k,TRI-TEK k|PLNK k,ECG k,DRFT-R k|MO-TRO x,BB t,B1 Heavy k|AX-L t,Haul-R k,TDA k|RIV-3T t,SEN-TRI k,Opti-Pod kb|OPT-AR k,RIC-1200 kb,Util-Tec kb|SKM-MR t,R6 kb,KX kp|TOR-Q k,RIC kb,ORB-Walker kp|HV-EE kb,LNG-Shot kp,Loadlifter kp|ARM-CORE kb,LEP kp,LO ky|QIK-BIT kp,Gunrunner kp,B2 Heavy ky|FUS-3 kp,LOM ky,Opti-STRK ky",
 ]
-REBIRTH_CREDITS = ["10K", "150K", "975K", "2.95M", "5.35M", "9.85M", "14.5M", "36M", "89M", "220M", "550M", "1.36B", "3.40B", "8.45B", "21B", "52B", "130B", "325B", "810B", "2T", "3T", "4.5T", "6T", "9T", "13.5T", "21T", "32T", "45T", "68T", "100T", "150T", "230T", "345T", "520T", "778T", "1.19Qa", "2.5Qa", "4.5Qa", "8Qa", "15Qa"]
-TIER_LETTERS = {"b": 0, "g": 1, "d": 2, "r": 3, "s": 4, "x": 5, "t": 6, "k": 7}
+REBIRTH_CREDITS = ["10K", "150K", "975K", "2.95M", "5.35M", "9.85M", "14.5M", "36M", "89M", "220M", "550M", "1.36B", "3.40B", "8.45B", "21B", "52B", "130B", "325B", "810B", "2T", "3T", "4.5T", "6T", "9T", "13.5T", "21T", "32T", "45T", "68T", "100T", "150T", "230T", "345T", "520T", "778T", "1.19Qa", "2.5Qa", "4.5Qa", "8Qa", "15Qa", "25Qa", "42Qa", "70Qa", "115Qa", "190Qa", "310Qa", "500Qa", "800Qa", "1.3Qi", "2.1Qi"]
+TIER_LETTERS = {"b": 0, "g": 1, "d": 2, "r": 3, "s": 4, "x": 5, "t": 6, "k": 7,
+                "kb": 7, "kp": 7, "ky": 7}
+# From rebirth 41 Kyber needs a colour: k = any activated, kb = Blue+, kp = Purple+, ky = Yellow
+KYBER_REQ = {"k": "g", "kb": "b", "kp": "p", "ky": "y"}
+KYBER_RANK = {"n": 0, "g": 1, "b": 2, "p": 3, "y": 4}
+KYBER_REQ_NAME = {"b": "Kyber Blue+", "p": "Kyber Purple+", "y": "Kyber Yellow"}
+REBIRTH_MAX = 50
 TIER_NAMES = ["Basic", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic", "Stellar", "Kyber", "Scourge"]
 _rb = {"info": None, "t": 0.0, "ver": None, "player": None, "error": ""}
 
@@ -4096,7 +4104,7 @@ def next_rebirth(fields):
     cycle = int(fields.get("cycle") or 1)
     cycle = min(max(cycle, 1), len(REBIRTH_CYCLES))
     done = set(int(x) for x in ((fields.get("done") or {}).get(str(cycle)) or []))
-    level = next((n for n in range(1, 41) if n not in done), None)
+    level = next((n for n in range(1, REBIRTH_MAX + 1) if n not in done), None)
     out = {"cycle": cycle, "level": level, "name": fields.get("name", "")}
     if level is None:
         return out
@@ -4105,9 +4113,16 @@ def next_rebirth(fields):
     for part in REBIRTH_CYCLES[cycle - 1].split("|")[level - 1].split(","):
         name, letter = part.rsplit(" ", 1)
         tier = TIER_LETTERS[letter]
-        have = sum(c for k, c in (inv.get(name) or {}).items() if _inv_tier(k) >= tier and c > 0)
+        colour = KYBER_REQ.get(letter)
+        if colour:      # only an activated Kyber of that colour or better (or Scourge) counts
+            have = sum(c for k, c in (inv.get(name) or {}).items() if c > 0 and (
+                _inv_tier(k) > 7 or (_inv_tier(k) == 7 and
+                                     KYBER_RANK.get(str(k)[1:2] or "g", 0) >= KYBER_RANK[colour])))
+        else:
+            have = sum(c for k, c in (inv.get(name) or {}).items() if _inv_tier(k) >= tier and c > 0)
         best = max((_inv_tier(k) for k, c in (inv.get(name) or {}).items() if c > 0), default=-1)
-        needs.append({"name": name, "tier": tier, "ok": have > 0, "best": best})
+        needs.append({"name": name, "tier": tier, "ok": have > 0, "best": best,
+                      "label": KYBER_REQ_NAME.get(colour, TIER_NAMES[tier])})
     out.update(credits=REBIRTH_CREDITS[level - 1], needs=needs)
     return out
 
@@ -4145,14 +4160,14 @@ def rebirth_lines():
         return []
     who = f" \u00b7 {info['name']}" if info.get("name") and len(_players["list"]) > 1 else ""
     if info["level"] is None:
-        return [(f"All 40 rebirths done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
+        return [(f"All {REBIRTH_MAX} rebirths done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
     lines = [(f"NEXT: REBIRTH {info['level']} \u00b7 {info['credits']} credits{who}", FG)]
     for n in info["needs"]:
         if n["ok"]:
-            lines.append((f"\u2714 {n['name']} \u2013 {TIER_NAMES[n['tier']]}", GREEN))
+            lines.append((f"\u2714 {n['name']} \u2013 {n.get('label') or TIER_NAMES[n['tier']]}", GREEN))
         else:
             have = f" (you have {TIER_NAMES[n['best']]})" if n["best"] >= 0 else ""
-            lines.append((f"\u2718 {n['name']} \u2013 {TIER_NAMES[n['tier']]}{have}", RED))
+            lines.append((f"\u2718 {n['name']} \u2013 {n.get('label') or TIER_NAMES[n['tier']]}{have}", RED))
     return lines
 
 
@@ -5420,7 +5435,7 @@ _pics = {"index": None, "status": "", "loading": False}
 _VARIANT_WORDS = {"default": "0", "base": "0", "basic": "0", "normal": "0", "regular": "0",
                   "gold": "1", "golden": "1", "diamond": "2", "rainbow": "3", "beskar": "4",
                   "galactic": "5", "stellar": "6", "kyber": "7", "scourge": "8"}
-_KYBER_WORDS = {"green": "g", "blue": "b", "purple": "p", "inactive": "n", "unactivated": "n",
+_KYBER_WORDS = {"green": "g", "blue": "b", "purple": "p", "yellow": "y", "inactive": "n", "unactivated": "n",
                 "activated": "", "not": "n"}
 # other spellings the wiki may use -> the app's droid name
 PIC_ALIASES = {"GNK": "Gonk", "GNK Droid": "Gonk", "GNK Power Droid": "Gonk", "Power Droid": "Gonk",
@@ -5470,7 +5485,7 @@ def match_picture(title, names):
                 var = "7"
             key = var or "0"
             if key == "7":
-                key = "7" + (kyc if kyc in ("g", "b", "p", "n") else "")
+                key = "7" + (kyc if kyc in ("g", "b", "p", "y", "n") else "")
             elif kyc:                                  # colour words on a non-Kyber
                 continue
             score = (n, -len(rest))                    # longer name match, fewer extras
@@ -5833,7 +5848,7 @@ def picture_file(name, key):
     if key.startswith("7") and len(key) == 2:
         tries += ["7", "7n", "7g"]                   # any Kyber picture beats none
     elif key == "7":
-        tries += ["7n", "7g", "7b", "7p"]
+        tries += ["7n", "7g", "7b", "7p", "7y"]
     if "0" not in tries:
         tries.append("0")                            # no picture of that variant: use Default
     url = None

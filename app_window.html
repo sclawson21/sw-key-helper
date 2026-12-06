@@ -259,6 +259,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
 .wsite .t7{background:#1fbf9a;color:#032b22}
 .wsite .t7.k-b{background:#3b82f6;color:#fff}
 .wsite .t7.k-p{background:#8b5cf6;color:#fff}
+.wsite .t7.k-y{background:#eab308;color:#1a1a1a}
 .wsite .t7.k-n{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px #1fbf9a}
 .wsite .rar{display:inline-block;border-radius:4px;padding:1px 6px;font-size:.68rem;font-weight:700;border:1px solid currentColor;white-space:nowrap}
 .wsite .r-Common{color:var(--muted)}
@@ -710,7 +711,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
             <div class="card">
               <h3>Options</h3>
               <div class="field"><span class="lbl">Kyber colour for added Kyber droids</span>
-                <div class="seg" id="i-kyber"><button type="button" data-v="n">Not activated</button><button type="button" data-v="g">Green</button><button type="button" data-v="b">Blue</button><button type="button" data-v="p">Purple</button></div>
+                <div class="seg" id="i-kyber"><button type="button" data-v="n">Not activated</button><button type="button" data-v="g">Green</button><button type="button" data-v="b">Blue</button><button type="button" data-v="p">Purple</button><button type="button" data-v="y">Yellow</button></div>
               </div>
             </div>
           </div>
@@ -817,14 +818,14 @@ const SCOURGE=8, HIVE=0.1045;
 const TL={b:0,g:1,d:2,r:3,s:4,x:5,t:6,k:7};
 const RARITIES=["Common","Rare","Epic","Legendary","Mythic","Iconic"];
 const TYPES=["Worker","Astromech","Battle","Protocol"];
-const CREDITS=["10K","150K","975K","2.95M","5.35M","9.85M","14.5M","36M","89M","220M","550M","1.36B","3.40B","8.45B","21B","52B","130B","325B","810B","2T","3T","4.5T","6T","9T","13.5T","21T","32T","45T","68T","100T","150T","230T","345T","520T","778T","1.19Qa","2.5Qa","4.5Qa","8Qa","15Qa"];
+const CREDITS=["10K","150K","975K","2.95M","5.35M","9.85M","14.5M","36M","89M","220M","550M","1.36B","3.40B","8.45B","21B","52B","130B","325B","810B","2T","3T","4.5T","6T","9T","13.5T","21T","32T","45T","68T","100T","150T","230T","345T","520T","778T","1.19Qa","2.5Qa","4.5Qa","8Qa","15Qa","25Qa","42Qa","70Qa","115Qa","190Qa","310Qa","500Qa","800Qa","1.3Qi","2.1Qi"];
 // name|type(W/A/B/P)|fusion?(*)   grouped by rarity
 const DROID_RAW={
-Common:"Gonk W,Mouse W,Pit W,R8 A,CB A,R3 A,R5 A,Imperial Probe B,B1 Battle B,ID10 B,DRK-1 Probe B",
+Common:"ION Probe W*,Quad Sentry A*,LFT-3R B*,Gonk W,Mouse W,Pit W,R8 A,CB A,R3 A,R5 A,Imperial Probe B,B1 Battle B,ID10 B,DRK-1 Probe B",
 Rare:"EG-58 W,WHL-EX W*,BU-4D W,Senate Hovercam W,ARG W,ROLL-R W,Bal-Core W,BDX Explorer W,ZRO-TEC A*,R9 A,R4 A,A-LT A,2BB A,BTL-R B*,B1 Security B,HOV-R B,VECT-Arm B,NAV-EX B,SA-5 P",
-Epic:"EGL W,KT W,MPH A,N-UL W*,Gunrunner W,AMP Walker W,SEN-TRI W,Opti-Pod W,LO W,Groundmech W,SCRP-R A*,R2 A,TRAK-R A,R6 A,Util-Tec A,ORB-Walker A,BB A,OPT-AR B*,ARM-CORE B*,B1 Heavy B,Strike-Orb B,B2 Heavy B,LNG-Shot B,B2 Super B,Haul-R B,LOM P",
-Legendary:"JO9-4MN W,PLNK W,FUS-3 W*,RO-TOR W*,Mono-WLKR W,Mecha-Droid W,Proto-Roller W,QIK-BIT A*,R7 A,BB9 A,ORB-XL B*,Opti-STRK B,B2-RP B,Cyclo-Grav B,PZ P",
-Mythic:"ECG A,LOW-MO W*,RIV-3T W*,LUG-G W*,Loadlifter W,LEP W,RIC-1200 W,RIC W,Snow Mouse W,AXI-POD A*,MO-TRAK A,TRI-TEK A,DRFT-R A,CYCLENS A,X-ONK B*,SRV-O B*,KX B,IG B,TDA P",
+Epic:"STRD-3 W*,BI-Bit A*,EGL W,KT W,MPH A,N-UL W*,Gunrunner W,AMP Walker W,SEN-TRI W,Opti-Pod W,LO W,Groundmech W,SCRP-R A*,R2 A,TRAK-R A,R6 A,Util-Tec A,ORB-Walker A,BB A,OPT-AR B*,ARM-CORE B*,B1 Heavy B,Strike-Orb B,B2 Heavy B,LNG-Shot B,B2 Super B,Haul-R B,LOM P",
+Legendary:"HV-EE A*,TOR-Q B*,JO9-4MN W,PLNK W,FUS-3 W*,RO-TOR W*,Mono-WLKR W,Mecha-Droid W,Proto-Roller W,QIK-BIT A*,R7 A,BB9 A,ORB-XL B*,Opti-STRK B,B2-RP B,Cyclo-Grav B,PZ P",
+Mythic:"AX-L B*,MO-TRO A*,SKM-MR A*,KL-NK P*,ECG A,LOW-MO W*,RIV-3T W*,LUG-G W*,Loadlifter W,LEP W,RIC-1200 W,RIC W,Snow Mouse W,AXI-POD A*,MO-TRAK A,TRI-TEK A,DRFT-R A,CYCLENS A,X-ONK B*,SRV-O B*,KX B,IG B,TDA P",
 Iconic:"Scourge Prime P,WG-22 B,D-O W,DJ R-3X W,BB-8 A,CB-23 A,Chopper A,R2-D2 A,IG-11 Marshal B,Mister Bones B,C-3PO P"
 };
 const TMAP={W:"Worker",A:"Astromech",B:"Battle",P:"Protocol"};
@@ -835,7 +836,9 @@ const FUSIONS=[
 ["WHL-EX",["Mouse","Mouse","ARG"]],["ZRO-TEC",["ID10","ID10","2BB"]],["BTL-R",["B1 Battle","R9","BDX Explorer"]],
 ["N-UL",["Gunrunner","BB","B1 Heavy"]],["SCRP-R",["Gonk","R6","Groundmech"]],["ARM-CORE",["ARG","ARG","B2 Heavy"]],["OPT-AR",["R2","R2","B2 Super"]],
 ["RO-TOR",["Pit","B1 Battle","BB9"]],["FUS-3",["BU-4D","BU-4D","R7"]],["QIK-BIT",["Groundmech","Groundmech","BB9"]],["ORB-XL",["CB","Gunrunner","B2-RP"]],
-["RIV-3T",["RIC","IG","KX"]],["LUG-G",["ID10","R5","Loadlifter"]],["LOW-MO",["A-LT","A-LT","Loadlifter"]],["AXI-POD",["BDX Explorer","R7","RIC"]],["SRV-O",["B1 Heavy","B1 Heavy","RIC-1200"]],["X-ONK",["Gonk","KX","KX"]]
+["RIV-3T",["RIC","IG","KX"]],["LUG-G",["ID10","R5","Loadlifter"]],["LOW-MO",["A-LT","A-LT","Loadlifter"]],["AXI-POD",["BDX Explorer","R7","RIC"]],["SRV-O",["B1 Heavy","B1 Heavy","RIC-1200"]],["X-ONK",["Gonk","KX","KX"]],
+["ION Probe",["Mouse","Mouse","ID10"]],["Quad Sentry",["R5","R5","ID10"]],["LFT-3R",["Imperial Probe","Imperial Probe","Gonk"]],["STRD-3",["Senate Hovercam","Senate Hovercam","MPH"]],["BI-Bit",["R9","R9","EGL"]],
+["HV-EE",["JO9-4MN","BB9","BB9"]],["TOR-Q",["KT","KT","B2-RP"]],["AX-L",["MPH","IG","IG"]],["MO-TRO",["A-LT","A-LT","ECG"]],["SKM-MR",["A-LT","A-LT","Snow Mouse"]],["KL-NK",["PZ","PZ","RIC"]]
 ];
 const FUSION_INPUTS=new Set(FUSIONS.flatMap(f=>f[1]));
 // Companion bonus by type, rarity and variant (Tycoon Tools buff tables). Fusion droids get one step more than a regular droid of the same rarity.
@@ -855,26 +858,29 @@ function trait(name,v){
 const traitHTML=(n,k)=>{const t=trait(n,vt(k));return t?`<span class="trait">${t.label} <strong>${esc(t.text)}</strong></span>`:""};
 const RAW=[
 // Cycle 1
-`CB b,Pit b,DRK-1 Probe b|BDX Explorer b,2BB b,Bal-Core b|A-LT b,BU-4D b,R9 g|ARG g,B1 Security g,Groundmech b|BU-4D g,HOV-R g,R9 d|A-LT d,ARG d,Groundmech g|BU-4D d,B1 Security d,BB g|HOV-R d,LO g,Util-Tec g|TRAK-R g,R6 g,Groundmech r|Strike-Orb g,Haul-R r,LO r|AMP Walker r,B1 Heavy r,BB9 b|Proto-Roller g,Mecha-Droid b,Mono-WLKR b|R7 b,Cyclo-Grav b,B2-RP b|Opti-STRK b,Mono-WLKR g,Mecha-Droid g|B2-RP g,BB9 g,R7 g|Opti-STRK g,Mono-WLKR d,Proto-Roller d|B2-RP d,Cyclo-Grav d,Mecha-Droid d|BB9 d,R7 d,Mono-WLKR r|B2-RP r,Cyclo-Grav r,Proto-Roller r|R7 r,Opti-STRK r,Mecha-Droid r|BB s,ORB-Walker s,Groundmech s|AMP Walker s,B1 Heavy s,Proto-Roller s|Opti-STRK s,Mono-WLKR s,R7 s|BB9 s,Cyclo-Grav s,MO-TRAK b|B2-RP s,IG b,DRFT-R g|CYCLENS g,Loadlifter d,RIC-1200 r|KX d,TRI-TEK r,Snow Mouse s|Proto-Roller x,MO-TRAK r,DRFT-R s|Mono-WLKR x,Mecha-Droid x,IG s|B2-RP x,CYCLENS s,Loadlifter x|SEN-TRI t,Proto-Roller s,KX s|ORB-Walker x,Opti-Pod x,RIC s|B1 Heavy t,Cyclo-Grav x,DRFT-R x|Groundmech t,BB t,CYCLENS x|BB9 t,IG t,Snow Mouse t|BDX Explorer k,2BB k,A-LT k|B1 Heavy k,Groundmech k,BB k|R2 k,R6 k,BB9 k|R7 k,Proto-Roller k,IG k|Snow Mouse k,DRFT-R k,CYCLENS k`,
+`CB b,Pit b,DRK-1 Probe b|BDX Explorer b,2BB b,Bal-Core b|A-LT b,BU-4D b,R9 g|ARG g,B1 Security g,Groundmech b|BU-4D g,HOV-R g,R9 d|A-LT d,ARG d,Groundmech g|BU-4D d,B1 Security d,BB g|HOV-R d,LO g,Util-Tec g|TRAK-R g,R6 g,Groundmech r|Strike-Orb g,Haul-R r,LO r|AMP Walker r,B1 Heavy r,BB9 b|Proto-Roller g,Mecha-Droid b,Mono-WLKR b|R7 b,Cyclo-Grav b,B2-RP b|Opti-STRK b,Mono-WLKR g,Mecha-Droid g|B2-RP g,BB9 g,R7 g|Opti-STRK g,Mono-WLKR d,Proto-Roller d|B2-RP d,Cyclo-Grav d,Mecha-Droid d|BB9 d,R7 d,Mono-WLKR r|B2-RP r,Cyclo-Grav r,Proto-Roller r|R7 r,Opti-STRK r,Mecha-Droid r|BB s,ORB-Walker s,Groundmech s|AMP Walker s,B1 Heavy s,Proto-Roller s|Opti-STRK s,Mono-WLKR s,R7 s|BB9 s,Cyclo-Grav s,MO-TRAK b|B2-RP s,IG b,DRFT-R g|CYCLENS g,Loadlifter d,RIC-1200 r|KX d,TRI-TEK r,Snow Mouse s|Proto-Roller x,MO-TRAK r,DRFT-R s|Mono-WLKR x,Mecha-Droid x,IG s|B2-RP x,CYCLENS s,Loadlifter x|SEN-TRI t,Proto-Roller s,KX s|ORB-Walker x,Opti-Pod x,RIC s|B1 Heavy t,Cyclo-Grav x,DRFT-R x|Groundmech t,BB t,CYCLENS x|BB9 t,IG t,Snow Mouse t|BDX Explorer k,2BB k,A-LT k|B1 Heavy k,Groundmech k,BB k|R2 k,R6 k,BB9 k|R7 k,Proto-Roller k,IG k|Snow Mouse k,DRFT-R k,CYCLENS k|SEN-TRI x,SKM-MR t,TDA k|HV-EE t,PLNK k,LNG-Shot k|ARM-CORE t,Gunrunner k,ECG kb|FUS-3 k,EGL kb,LEP kb|SRV-O t,B2 Heavy kb,Haul-R kp|RO-TOR k,PZ kb,MPH kp|BI-Bit kb,TRI-TEK kp,Strike-Orb kp|STRD-3 kb,Util-Tec kp,SEN-TRI ky|OPT-AR kp,B2 Super kp,TRAK-R ky|N-UL kp,RIC-1200 ky,JO9-4MN ky`,
 // Cycle 2
-`ID10 b,Mouse b,Gonk b|ROLL-R b,Senate Hovercam b,NAV-EX b|R4 b,VECT-Arm b,BDX Explorer g|2BB g,Bal-Core g,ORB-Walker b|R4 g,VECT-Arm g,NAV-EX g|Gunrunner b,2BB d,Bal-Core d|ROLL-R d,BDX Explorer d,R2 g|R4 d,B2 Super g,Gunrunner g|NAV-EX r,Strike-Orb g,AMP Walker g|VECT-Arm r,R2 d,B2 Super d|Bal-Core r,Strike-Orb d,B2 Heavy d|ORB-Walker r,R2 r,BB9 b|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|LO s,R6 s,Haul-R s|SEN-TRI s,Strike-Orb s,Proto-Roller s|BB9 s,Cyclo-Grav s,B2-RP s|Opti-STRK s,B2-RP s,Snow Mouse b|Mono-WLKR s,TRI-TEK g,RIC-1200 b|KX g,DRFT-R d,IG r|LEP d,Loadlifter r,MO-TRAK s|Mecha-Droid x,Snow Mouse r,TRI-TEK s|Cyclo-Grav x,R7 x,RIC s|Opti-STRK x,KX s,DRFT-R x|B2 Super t,B2-RP s,Loadlifter s|Gunrunner x,B1 Heavy x,LEP s|R2 t,Opti-STRK x,KX x|R6 t,LO t,RIC x|R7 t,DRFT-R t,CYCLENS t|B1 Security k,R4 k,R9 k|LO k,TRAK-R k,ORB-Walker k|B2 Super k,B2 Heavy k,B2-RP k|Mecha-Droid k,Cyclo-Grav k,KX k|RIC k,Loadlifter k,LEP k`,
+`ID10 b,Mouse b,Gonk b|ROLL-R b,Senate Hovercam b,NAV-EX b|R4 b,VECT-Arm b,BDX Explorer g|2BB g,Bal-Core g,ORB-Walker b|R4 g,VECT-Arm g,NAV-EX g|Gunrunner b,2BB d,Bal-Core d|ROLL-R d,BDX Explorer d,R2 g|R4 d,B2 Super g,Gunrunner g|NAV-EX r,Strike-Orb g,AMP Walker g|VECT-Arm r,R2 d,B2 Super d|Bal-Core r,Strike-Orb d,B2 Heavy d|ORB-Walker r,R2 r,BB9 b|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|LO s,R6 s,Haul-R s|SEN-TRI s,Strike-Orb s,Proto-Roller s|BB9 s,Cyclo-Grav s,B2-RP s|Opti-STRK s,B2-RP s,Snow Mouse b|Mono-WLKR s,TRI-TEK g,RIC-1200 b|KX g,DRFT-R d,IG r|LEP d,Loadlifter r,MO-TRAK s|Mecha-Droid x,Snow Mouse r,TRI-TEK s|Cyclo-Grav x,R7 x,RIC s|Opti-STRK x,KX s,DRFT-R x|B2 Super t,B2-RP s,Loadlifter s|Gunrunner x,B1 Heavy x,LEP s|R2 t,Opti-STRK x,KX x|R6 t,LO t,RIC x|R7 t,DRFT-R t,CYCLENS t|B1 Security k,R4 k,R9 k|LO k,TRAK-R k,ORB-Walker k|B2 Super k,B2 Heavy k,B2-RP k|Mecha-Droid k,Cyclo-Grav k,KX k|RIC k,Loadlifter k,LEP k|X-ONK x,LNG-Shot t,LOM k|QIK-BIT t,JO9-4MN k,EGL k|OPT-AR t,BB k,LNG-Shot kb|BI-Bit k,SEN-TRI kb,KT kb|LOW-MO t,PLNK kb,CYCLENS kp|KL-NK k,Haul-R kb,ECG kp|N-UL kb,MO-TRAK kp,RIC-1200 kp|AX-L kb,Groundmech kp,IG ky|STRD-3 kp,Opti-Pod kp,B1 Heavy ky|RO-TOR kp,Util-Tec ky,MPH ky`,
 // Cycle 3
-`Mouse b,Pit b,Gonk b|R3 b,2BB b,Senate Hovercam b|R8 b,R5 b,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,2BB r,B1 Security r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|B2 Super s,Opti-Pod s,R2 s|Gunrunner s,LNG-Shot s,B2-RP s|Mono-WLKR s,Cyclo-Grav s,Mecha-Droid s|BB9 s,B2-RP s,RIC b|Proto-Roller s,Loadlifter b,MO-TRAK g|LEP g,TRI-TEK d,Snow Mouse r|RIC-1200 d,IG r,DRFT-R s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,DRFT-R x|B2 Heavy t,Mecha-Droid s,RIC-1200 s|Groundmech x,BB x,MO-TRAK s|TRAK-R t,Mono-WLKR x,Loadlifter x|ORB-Walker t,B2 Super t,LEP x|Proto-Roller t,KX t,RIC t|ARG k,Senate Hovercam k,BU-4D k|Strike-Orb k,AMP Walker k,Util-Tec k|Haul-R k,LNG-Shot k,Opti-STRK k|Mono-WLKR k,BB9 k,RIC-1200 k|MO-TRAK k,TRI-TEK k,IG k`,
+`Mouse b,Pit b,Gonk b|R3 b,2BB b,Senate Hovercam b|R8 b,R5 b,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,2BB r,B1 Security r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|B2 Heavy r,B2-RP b,R7 g|Strike-Orb r,BB9 g,Proto-Roller g|AMP Walker r,Mecha-Droid g,B2-RP d|Opti-Pod r,Mono-WLKR g,R7 d|Util-Tec r,BB9 d,Proto-Roller d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|B2 Super s,Opti-Pod s,R2 s|Gunrunner s,LNG-Shot s,B2-RP s|Mono-WLKR s,Cyclo-Grav s,Mecha-Droid s|BB9 s,B2-RP s,RIC b|Proto-Roller s,Loadlifter b,MO-TRAK g|LEP g,TRI-TEK d,Snow Mouse r|RIC-1200 d,IG r,DRFT-R s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,DRFT-R x|B2 Heavy t,Mecha-Droid s,RIC-1200 s|Groundmech x,BB x,MO-TRAK s|TRAK-R t,Mono-WLKR x,Loadlifter x|ORB-Walker t,B2 Super t,LEP x|Proto-Roller t,KX t,RIC t|ARG k,Senate Hovercam k,BU-4D k|Strike-Orb k,AMP Walker k,Util-Tec k|Haul-R k,LNG-Shot k,Opti-STRK k|Mono-WLKR k,BB9 k,RIC-1200 k|MO-TRAK k,TRI-TEK k,IG k|AXI-POD x,SEN-TRI t,TDA k|STRD-3 t,R6 k,LO k|SCRP-R t,B1 Heavy k,JO9-4MN kb|SRV-O k,MPH kb,Opti-Pod kb|FUS-3 t,EGL kb,Gunrunner kp|ORB-XL k,KT kb,R2 kp|RIV-3T kb,Snow Mouse kp,CYCLENS kp|MO-TRO kb,PLNK kp,PZ ky|LOW-MO kp,ORB-Walker kp,ECG ky|HV-EE kp,KX ky,BB ky`,
 // Cycle 4
-`ID10 b,Pit b,DRK-1 Probe b|R3 b,2BB b,Senate Hovercam b|R5 g,R8 g,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,B1 Security r,2BB r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|Bal-Core d,Groundmech d,TRAK-R r|B2 Heavy d,B2 Super r,B2-RP b|Util-Tec r,BB9 b,R7 g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|B2-RP g,BB9 g,R7 d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|AMP Walker s,Groundmech s,Haul-R s|Gunrunner s,Strike-Orb s,B2 Super s|Mono-WLKR s,Cyclo-Grav s,B2-RP s|Mecha-Droid s,Proto-Roller s,MO-TRAK b|Opti-STRK s,TRI-TEK b,DRFT-R g|CYCLENS g,LEP d,MO-TRAK r|RIC-1200 d,Snow Mouse r,Loadlifter s|Opti-STRK x,IG r,KX s|BB9 x,R7 x,TRI-TEK s|Mono-WLKR x,CYCLENS s,IG x|TRAK-R t,Cyclo-Grav s,TRI-TEK s|R2 x,R6 x,IG s|B2 Heavy t,BB9 x,RIC-1200 x|Strike-Orb t,AMP Walker t,MO-TRAK x|B2-RP t,Loadlifter t,LEP t|NAV-EX k,Bal-Core k,VECT-Arm k|SEN-TRI k,Opti-Pod k,Gunrunner k|B1 Heavy k,Groundmech k,R7 k|Proto-Roller k,B2-RP k,Snow Mouse k|DRFT-R k,CYCLENS k,KX k`,
+`ID10 b,Pit b,DRK-1 Probe b|R3 b,2BB b,Senate Hovercam b|R5 g,R8 g,R4 b|B1 Battle g,R9 g,B1 Security g|R3 g,2BB g,Senate Hovercam g|R5 d,R4 d,BDX Explorer d|R8 d,B1 Battle d,R9 d|R3 r,B1 Security r,2BB r|R5 r,R4 r,BDX Explorer r|Senate Hovercam r,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super r,Mecha-Droid b,Proto-Roller b|Bal-Core d,Groundmech d,TRAK-R r|B2 Heavy d,B2 Super r,B2-RP b|Util-Tec r,BB9 b,R7 g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|B2-RP g,BB9 g,R7 d|Mecha-Droid d,R7 r,B2-RP r|Mono-WLKR r,Opti-STRK r,Cyclo-Grav r|AMP Walker s,Groundmech s,Haul-R s|Gunrunner s,Strike-Orb s,B2 Super s|Mono-WLKR s,Cyclo-Grav s,B2-RP s|Mecha-Droid s,Proto-Roller s,MO-TRAK b|Opti-STRK s,TRI-TEK b,DRFT-R g|CYCLENS g,LEP d,MO-TRAK r|RIC-1200 d,Snow Mouse r,Loadlifter s|Opti-STRK x,IG r,KX s|BB9 x,R7 x,TRI-TEK s|Mono-WLKR x,CYCLENS s,IG x|TRAK-R t,Cyclo-Grav s,TRI-TEK s|R2 x,R6 x,IG s|B2 Heavy t,BB9 x,RIC-1200 x|Strike-Orb t,AMP Walker t,MO-TRAK x|B2-RP t,Loadlifter t,LEP t|NAV-EX k,Bal-Core k,VECT-Arm k|SEN-TRI k,Opti-Pod k,Gunrunner k|B1 Heavy k,Groundmech k,R7 k|Proto-Roller k,B2-RP k,Snow Mouse k|DRFT-R k,CYCLENS k,KX k|LUG-G x,PZ t,LNG-Shot k|ORB-XL t,ORB-Walker k,Util-Tec k|TOR-Q t,RIC k,PLNK kb|SCRP-R k,ECG kb,LO kb|AXI-POD t,BB kb,JO9-4MN kp|MO-TRO k,R6 kb,AMP Walker kp|X-ONK kb,EGL kp,MPH kp|BI-Bit kb,R2 kp,KT ky|SRV-O kp,TDA kp,Haul-R ky|SKM-MR kp,Loadlifter ky,Strike-Orb ky`,
 // Cycle 5
-`ID10 b,Mouse b,Gonk b|Imperial Probe g,2BB b,ROLL-R b|R4 b,VECT-Arm b,BDX Explorer g|B1 Battle g,R9 g,B1 Security g|R3 g,Bal-Core g,R4 g|2BB d,BDX Explorer d,Gunrunner b|R5 d,ROLL-R d,R2 g|R8 d,B1 Battle d,B2 Super g|NAV-EX r,Strike-Orb g,AMP Walker g|Imperial Probe s,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super g,B2 Heavy g,R2 d|Groundmech d,TRAK-R d,Util-Tec r|B2 Heavy d,B2 Super d,B2-RP b|BB9 b,R7 g,Proto-Roller g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|BB9 g,B2-RP g,R7 d|Opti-STRK d,Cyclo-Grav d,Mecha-Droid r|B2-RP r,BB9 r,R7 r|LO s,Strike-Orb s,Haul-R s|SEN-TRI s,R6 s,Gunrunner s|BB9 s,Cyclo-Grav s,B2-RP s|Mono-WLKR s,Opti-STRK s,MO-TRAK b|Mecha-Droid s,RIC b,TRI-TEK g|CYCLENS g,LEP d,Snow Mouse r|RIC-1200 d,IG r,Loadlifter s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,CYCLENS x|AMP Walker t,Opti-STRK s,Snow Mouse s|LO x,TRAK-R x,DRFT-R s|Util-Tec t,R7 x,TRI-TEK x|Haul-R t,LNG-Shot t,IG x|Mecha-Droid t,RIC-1200 t,MO-TRAK t|Mouse k,ROLL-R k,HOV-R k|BB k,R2 k,R6 k|LO k,TRAK-R k,Mecha-Droid k|Cyclo-Grav k,Opti-STRK k,RIC k|Loadlifter k,LEP k,RIC-1200 k`,
+`ID10 b,Mouse b,Gonk b|Imperial Probe g,2BB b,ROLL-R b|R4 b,VECT-Arm b,BDX Explorer g|B1 Battle g,R9 g,B1 Security g|R3 g,Bal-Core g,R4 g|2BB d,BDX Explorer d,Gunrunner b|R5 d,ROLL-R d,R2 g|R8 d,B1 Battle d,B2 Super g|NAV-EX r,Strike-Orb g,AMP Walker g|Imperial Probe s,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super g,B2 Heavy g,R2 d|Groundmech d,TRAK-R d,Util-Tec r|B2 Heavy d,B2 Super d,B2-RP b|BB9 b,R7 g,Proto-Roller g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|BB9 g,B2-RP g,R7 d|Opti-STRK d,Cyclo-Grav d,Mecha-Droid r|B2-RP r,BB9 r,R7 r|LO s,Strike-Orb s,Haul-R s|SEN-TRI s,R6 s,Gunrunner s|BB9 s,Cyclo-Grav s,B2-RP s|Mono-WLKR s,Opti-STRK s,MO-TRAK b|Mecha-Droid s,RIC b,TRI-TEK g|CYCLENS g,LEP d,Snow Mouse r|RIC-1200 d,IG r,Loadlifter s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,CYCLENS x|AMP Walker t,Opti-STRK s,Snow Mouse s|LO x,TRAK-R x,DRFT-R s|Util-Tec t,R7 x,TRI-TEK x|Haul-R t,LNG-Shot t,IG x|Mecha-Droid t,RIC-1200 t,MO-TRAK t|Mouse k,ROLL-R k,HOV-R k|BB k,R2 k,R6 k|LO k,TRAK-R k,Mecha-Droid k|Cyclo-Grav k,Opti-STRK k,RIC k|Loadlifter k,LEP k,RIC-1200 k|RO-TOR x,Opti-Pod t,ECG k|N-UL t,KT k,MPH k|LOW-MO t,ORB-Walker k,KX kb|LUG-G k,PZ kb,B1 Heavy kb|SCRP-R t,SEN-TRI kb,Gunrunner kp|QIK-BIT k,LOM kb,Opti-Pod kp|ARM-CORE kb,DRFT-R kp,JO9-4MN kp|AXI-POD kb,Mono-WLKR kp,AMP Walker ky|ORB-XL kp,LNG-Shot kp,PLNK ky|TOR-Q kp,EGL ky,Snow Mouse ky`,
 // Cycle 6 (reworked in v1.35, Oct 17 2026)
-`Gonk b,Mouse b,ID10 b|Pit b,EG-58 b,2BB b|R3 b,R4 b,ROLL-R b|EG-58 g,R9 g,B1 Security g|Gonk g,R5 g,VECT-Arm g|EGL b,EG-58 d,2BB d|KT b,R4 d,R9 d|MPH b,B1 Security d,NAV-EX d|Gonk d,EGL g,Strike-Orb g|Groundmech b,TRAK-R b,AMP Walker b|B2 Super b,Haul-R b,R2 b|Gonk r,Groundmech g,TRAK-R g|KT g,MPH g,Proto-Roller b|EGL d,B2 Super g,B2-RP b|JO9-4MN b,KT d,MPH d|PLNK b,BB9 b,R7 g|EGL r,JO9-4MN g,Mecha-Droid b|KT r,MPH r,PLNK g|JO9-4MN d,Proto-Roller g,R7 d|PLNK r,Mecha-Droid r,B2-RP r|Gonk s,EGL s,Haul-R s|KT s,Groundmech s,R2 s|MPH s,JO9-4MN s,BB9 s|PLNK s,Proto-Roller s,ECG b|R7 s,IG b,Loadlifter b|MO-TRAK g,ECG g,DRFT-R d|CYCLENS r,Snow Mouse r,TRI-TEK s|EGL x,JO9-4MN x,BB9 x|KT x,PLNK x,IG s|MPH x,B2-RP x,DRFT-R x|EGL t,EG-58 s,Snow Mouse s|ECG x,TRAK-R x,CYCLENS s|KT t,Cyclo-Grav x,TRI-TEK x|MPH t,Haul-R t,IG x|JO9-4MN t,PLNK t,ECG t|Gonk k,EG-58 k,ROLL-R k|EGL k,R2 k,B2 Super k|KT k,MPH k,Snow Mouse k|JO9-4MN k,Cyclo-Grav k,TRI-TEK k|PLNK k,ECG k,DRFT-R k`
+`Gonk b,Mouse b,ID10 b|Pit b,EG-58 b,2BB b|R3 b,R4 b,ROLL-R b|EG-58 g,R9 g,B1 Security g|Gonk g,R5 g,VECT-Arm g|EGL b,EG-58 d,2BB d|KT b,R4 d,R9 d|MPH b,B1 Security d,NAV-EX d|Gonk d,EGL g,Strike-Orb g|Groundmech b,TRAK-R b,AMP Walker b|B2 Super b,Haul-R b,R2 b|Gonk r,Groundmech g,TRAK-R g|KT g,MPH g,Proto-Roller b|EGL d,B2 Super g,B2-RP b|JO9-4MN b,KT d,MPH d|PLNK b,BB9 b,R7 g|EGL r,JO9-4MN g,Mecha-Droid b|KT r,MPH r,PLNK g|JO9-4MN d,Proto-Roller g,R7 d|PLNK r,Mecha-Droid r,B2-RP r|Gonk s,EGL s,Haul-R s|KT s,Groundmech s,R2 s|MPH s,JO9-4MN s,BB9 s|PLNK s,Proto-Roller s,ECG b|R7 s,IG b,Loadlifter b|MO-TRAK g,ECG g,DRFT-R d|CYCLENS r,Snow Mouse r,TRI-TEK s|EGL x,JO9-4MN x,BB9 x|KT x,PLNK x,IG s|MPH x,B2-RP x,DRFT-R x|EGL t,EG-58 s,Snow Mouse s|ECG x,TRAK-R x,CYCLENS s|KT t,Cyclo-Grav x,TRI-TEK x|MPH t,Haul-R t,IG x|JO9-4MN t,PLNK t,ECG t|Gonk k,EG-58 k,ROLL-R k|EGL k,R2 k,B2 Super k|KT k,MPH k,Snow Mouse k|JO9-4MN k,Cyclo-Grav k,TRI-TEK k|PLNK k,ECG k,DRFT-R k|MO-TRO x,BB t,B1 Heavy k|AX-L t,Haul-R k,TDA k|RIV-3T t,SEN-TRI k,Opti-Pod kb|OPT-AR k,RIC-1200 kb,Util-Tec kb|SKM-MR t,R6 kb,KX kp|TOR-Q k,RIC kb,ORB-Walker kp|HV-EE kb,LNG-Shot kp,Loadlifter kp|ARM-CORE kb,LEP kp,LO ky|QIK-BIT kp,Gunrunner kp,B2 Heavy ky|FUS-3 kp,LOM ky,Opti-STRK ky`
 ];
 
-const CYCLES=RAW.map(s=>s.split("|").map(row=>row.split(",").map(x=>{const i=x.lastIndexOf(" ");return{d:x.slice(0,i),t:TL[x.slice(i+1)]}})));
-const MAX=40;
+// Kyber colour minimums from rebirth 41 (v1.42): k = any activated Kyber, kb = Blue or better,
+// kp = Purple or better, ky = Yellow.
+const KREQ={k:"g",kb:"b",kp:"p",ky:"y"}, KRANK={n:0,g:1,b:2,p:3,y:4};
+const CYCLES=RAW.map(s=>s.split("|").map(row=>row.split(",").map(x=>{const i=x.lastIndexOf(" "),c=x.slice(i+1);return KREQ[c]?{d:x.slice(0,i),t:7,kc:KREQ[c]}:{d:x.slice(0,i),t:TL[c]}})));
+const MAX=50;
 // Highest tier each droid is needed at across a whole cycle, and how many levels use it.
 const MAXNEED=CYCLES.map(R=>{const m={};R.forEach((row,i)=>row.forEach(r=>{const e=m[r.d]||(m[r.d]={t:-1,lvl:0,n:0,last:0});e.n++;e.last=i+1;if(r.t>=e.t){e.t=r.t;e.lvl=i+1}}));return m});
 // Rewards. SRB_PAY: Nova Crystals if you Super Rebirth at that level; its permanent boosts are +2% credits and +10% XP per crystal of payout (e.g. R12: 11 → +22% credits, +110% XP).
-const SRB_PAY={12:11,13:16,14:22,15:29,16:37,17:46,18:56,19:67,20:79,21:92,22:106,23:121,24:137,25:154,26:172,27:191,28:211,29:232,30:254,31:277,32:301,33:326,34:352,35:379,36:407,37:436,38:466,39:497,40:529};
-const SRB_EST=new Set([36,37,38,39]); // boosts for these levels are calculated from the payout, not published
+const SRB_PAY={12:11,13:16,14:22,15:29,16:37,17:46,18:56,19:67,20:79,21:92,22:106,23:121,24:137,25:154,26:172,27:191,28:211,29:232,30:254,31:277,32:301,33:326,34:352,35:379,36:407,37:436,38:466,39:497,40:529,41:562,42:596,43:631,44:667,45:704,46:742,47:781,48:821,49:862,50:904};
+const SRB_EST=new Set([36,37,38,39,41,42,43,44,45,46,47,48,49,50]); // 41-50: payout itself is estimated (+1 more each level, like R36-40) // boosts for these levels are calculated from the payout, not published
 // Nova Crystals paid by the regular rebirth that reaches this level (from R20). R36–40 not published yet.
 // Regular rebirth rewards (wiki table). Fields: credits|credit multiplier|XP multiplier|offline earnings|base upgrade|nova crystals|other unlocks (; separated)
 const REW_RAW=`2K|+45%||||0|Daily Quest;Main Workers Area gains walls;Force Push, Amban Sniper Rifle, Wookiee Bowcaster (weapon rack)
@@ -916,7 +922,17 @@ const REW_RAW=`2K|+45%||||0|Daily Quest;Main Workers Area gains walls;Force Push
 |+340%||||300|
 |+360%||||300|
 |+380%||||300|
-|+400%||||300|`;
+|+400%||||300|
+||||||
+||||||
+||||||
+||||||
+||||||
+||||||
+||||||
+||||||
+||||||
+||||||Base Paint (first time)`;
 const REW=REW_RAW.split("\n").map(l=>{const [cr,cm,xm,off,base,nc,other]=l.split("|");return{cr,cm,xm,off,base,nc:+nc,other:other?other.split(";"):[]}});
 
 const pct=n=>"+"+Math.round(n*100)+"%";
@@ -940,7 +956,7 @@ const rebXP=L=>rebTotal(L,"xm");
 // a blank XP cell adds NOTHING. Rows 34-40 have no published XP; a full R1->R40 run added
 // 41.0x in all, so those 7 rows share the remaining 18.5x (estimate until checked).
 const XP_LATE=18.5/7*100;
-const rowGain=(l,f)=>f==="xm"?(REW[l-1]&&REW[l-1].xm?pnum(REW[l-1].xm):(l>=34?XP_LATE:0)):rebTotal(l,f);
+const rowGain=(l,f)=>f==="xm"?(REW[l-1]&&REW[l-1].xm?pnum(REW[l-1].xm):(l>=34&&l<=40?XP_LATE:0)):rebTotal(l,f);
 const gainTo=(a,b,f)=>{let t=0;const s=a<b?1:-1;for(let l=Math.min(a,b)+1;l<=Math.max(a,b);l++)t+=rowGain(l,f);return s*t/100};
 const topOf=p=>{const d=doneSet(p);return d.size?Math.max(...d):0};
 function syncMods(p){
@@ -973,8 +989,11 @@ let db=null, uid=null;
 const dirty=new Set(), timers={}, chains={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tierTag=t=>`<span class="tier t${t}">${TIERS[t]}</span>`;
-// inventory variant keys: "0".."6" = Basic..Stellar; Kyber is "7g" / "7b" / "7p" / "7n" (green, blue, purple, not activated). Any Kyber color counts as Kyber.
-const KCOL={n:"Not Activated",g:"Green",b:"Blue",p:"Purple"};
+const KREQ_NAME={b:"Kyber Blue+",p:"Kyber Purple+",y:"Kyber Yellow"};
+const reqName=r=>r.t===7&&KREQ_NAME[r.kc]?KREQ_NAME[r.kc]:TIERS[r.t];
+const reqTag=r=>r.t===7&&KREQ_NAME[r.kc]?`<span class="tier t7 k-${r.kc}">${KREQ_NAME[r.kc]}</span>`:tierTag(r.t);
+// inventory variant keys: "0".."6" = Basic..Stellar; Kyber is "7g" / "7b" / "7p" / "7y" / "7n" (green, blue, purple, yellow, not activated). Any Kyber color counts as Kyber.
+const KCOL={n:"Not Activated",g:"Green",b:"Blue",p:"Purple",y:"Yellow"};
 const vt=k=>parseInt(k,10);
 const keyName=k=>vt(k)===7&&KCOL[k[1]]?(k[1]==="n"?"Kyber (Not Activated)":`Kyber ${KCOL[k[1]]}`):TIERS[vt(k)];
 const keyTag=k=>`<span class="tier t${vt(k)}${vt(k)===7&&k[1]?" k-"+k[1]:""}">${keyName(k)}</span>`;
@@ -1038,7 +1057,12 @@ function countAtLeast(p,d,v){let n=0;Object.entries(p.inv[d]||{}).forEach(([t,c]
 function best(p,d){const ks=Object.keys(p.inv[d]||{}).filter(t=>p.inv[d][t]>0).map(vt);return ks.length?Math.max(...ks):-1}
 function setQty(p,d,v,n){n=Math.max(0,Math.min(999,n|0));p.inv[d]=p.inv[d]||{};if(n)p.inv[d][v]=n;else delete p.inv[d][v];if(!Object.keys(p.inv[d]).length)delete p.inv[d]}
 function doneSet(p,c=p.cycle){return new Set(p.done[c]||[])}
-function met(p,r){return countAtLeast(p,r.d,r.t)>0}
+function met(p,r){
+  if(r.t!==7) return countAtLeast(p,r.d,r.t)>0;
+  // Kyber: only an activated one counts, at the colour asked for or better (Scourge counts for anything)
+  const need=KRANK[r.kc||"g"];
+  return Object.entries(p.inv[r.d]||{}).some(([k,c])=>c>0&&(vt(k)>7||(vt(k)===7&&(KRANK[k[1]||"g"]||0)>=need)));
+}
 
 // ---------- sell logic ----------
 // For each droid: highest variant still required in the rest of this cycle. Keep one copy at/above it,
@@ -1416,12 +1440,12 @@ function renderReb(p,done){
     const L=i+1, isDone=done.has(L); if(isDone&&hideDone) return;
     const all=row.every(r=>met(p,r));
     h+=`<div class="lvl ${isDone?"done":""} ${L===curL?"cur":""}"><div class="lvl-h"><span class="n">Rebirth ${L}</span><span class="mono">${CREDITS[i]} credits</span></div>
-      ${row.map(r=>{const ok=met(p,r),b=best(p,r.d);const d=D[r.d];return`<div class="need"><span class="mark ${ok?"ok":""}">${ok?"✓":""}</span>${dimg(r.d,r.t===7?"7":String(r.t),"sm")}<span class="dn">${esc(r.d)}${laterUses(p,r.d,L)}<span class="sub">${d?d.type:""}${b>=0&&!ok?` · you have ${TIERS[b]}`:""}</span></span><span class="tags">${tierTag(r.t)}${rarTag(r.d)}</span></div>`}).join("")}
+      ${row.map(r=>{const ok=met(p,r),b=best(p,r.d);const d=D[r.d];return`<div class="need"><span class="mark ${ok?"ok":""}">${ok?"✓":""}</span>${dimg(r.d,r.t===7?"7"+(r.kc&&r.kc!=="g"?r.kc:""):String(r.t),"sm")}<span class="dn">${esc(r.d)}${laterUses(p,r.d,L)}<span class="sub">${d?d.type:""}${b>=0&&!ok?` · you have ${keyName(bestKey(p,r.d))}`:""}</span></span><span class="tags">${reqTag(r)}${rarTag(r.d)}</span></div>`}).join("")}
       ${rewardStrip(p,L)}
       <div class="row spread"><span class="note">${isDone?"Completed":all?"Ready to rebirth":row.filter(r=>!met(p,r)).length+" droid(s) missing"}</span>
       <button class="cta sm ${isDone?"quiet":all?"good":"quiet"}" data-act="lvl" data-l="${L}">${isDone?"Undo":"Mark complete"}</button></div></div>`;
   });
-  if(hideDone&&done.size===MAX) h+=`<p class="note empty">All 40 rebirths done in cycle ${p.cycle}.</p>`;
+  if(hideDone&&done.size===MAX) h+=`<p class="note empty">All ${MAX} rebirths done in cycle ${p.cycle}.</p>`;
   h+=`</div>`;
   return h+superPanel(p,done);
 }
@@ -1474,7 +1498,7 @@ function droidListTable(p,done){
 function rewardStrip(p,L){
   const r=REW[L-1], s=srb(L), v=x=>x||"—";
   const stats=[["Credit multiplier",r.cm],["XP multiplier",r.xm],["Offline earnings",r.off],["Base upgrade",r.base],["Credits",r.cr]].filter(x=>x[1]).map(([k,x])=>`<span><span class="fx">${k}:</span> <strong>${esc(x)}</strong></span>`).join("");
-  const left=`<div><span class="k">Rebirth rewards</span><span class="rw">${r.nc?`<span><span class="nc">${r.nc} Nova Crystals</span></span>`:""}${stats}</span>${r.other.length?`<span class="fx">${r.other.map(esc).join(" · ")}</span>`:""}</div>`;
+  const left=`<div><span class="k">Rebirth rewards</span><span class="rw">${r.nc?`<span><span class="nc">${r.nc} Nova Crystals</span></span>`:""}${stats}</span>${r.other.length?`<span class="fx">${r.other.map(esc).join(" · ")}</span>`:""}${L>40?`<span class="fx">Rewards for rebirths 41–50 aren’t published yet.</span>`:""}</div>`;
   const right=s?`<div class="srb"><span class="k">Super Rebirth here</span><span class="rw"><span><span class="nc">${s.pay} Nova Crystals</span></span><span><span class="fx">Credits:</span> <strong>${pct(s.credit)}</strong></span><span><span class="fx">XP:</span> <strong>${pct(s.xp)}</strong>${s.est?"*":""}</span></span><span class="fx">${s.run} crystals total for the run, counting rebirth rewards${s.est?" · *boosts calculated, not published":""}</span></div>`:"";
   return `<div class="rew">${left}${right}</div>`;
 }
@@ -1489,7 +1513,7 @@ function rewardsTable(p,done,curL){
       <td>${r.nc?`<span class="nc">${r.nc}</span>`:dash}</td>
       ${s?`<td class="s"><span class="nc">${s.pay}</span></td><td class="s">${pct(s.credit)}${s.est?"*":""}</td><td class="s">${pct(s.xp)}${s.est?"*":""}</td><td class="s">${s.run}</td>`:`<td class="s" colspan="4" style="text-align:center;color:var(--muted)">${L===1?"Unlocks at R12":""}</td>`}</tr>`;
   }
-  return h+`</tbody></table></div><p class="note">Rebirth rewards are from the Droid Tycoon wiki; weapon racks, base changes and crit bonuses are on each level card. Super Rebirth credit and XP are permanent boosts. “Run total” adds crystals from every rebirth up to that level plus the Super Rebirth payout. * calculated from the payout; not published for R36–39.</p>`;
+  return h+`</tbody></table></div><p class="note">Rebirth rewards are from the Droid Tycoon wiki; weapon racks, base changes and crit bonuses are on each level card. Super Rebirth credit and XP are permanent boosts. “Run total” adds crystals from every rebirth up to that level plus the Super Rebirth payout. * calculated from the payout; not published for R36–39; R41–50 payouts are estimates (rewards for R41–50 aren’t published yet).</p>`;
 }
 function superPanel(p,done){
   let h="";
@@ -1687,10 +1711,10 @@ function dimg(name,key,size){
 /* every later rebirth in this cycle that needs droid d again, e.g. "· Galactic - 30 · Kyber - 38" */
 function laterUses(p,d,L){
   const R=CYCLES[p.cycle-1], later=[];
-  R.forEach((row,i)=>{if(i+1>L)row.forEach(r=>{if(r.d===d)later.push({L:i+1,t:r.t})})});
+  R.forEach((row,i)=>{if(i+1>L)row.forEach(r=>{if(r.d===d)later.push({L:i+1,t:r.t+(r.kc?KRANK[r.kc]/10:0),r})})});
   if(!later.length) return `<span class="later"><span class="maxn sellh">Not needed again · sell after this</span></span>`;
   const top=Math.max(...later.map(x=>x.t));
-  return `<span class="later"><span class="maxn">Later:</span>`+later.map((x,j)=>`<span class="maxn ${x.t===top?"maxtier":j===0?"next":""}">${TIERS[x.t]} - R${x.L}</span>`).join("")+`</span>`;
+  return `<span class="later"><span class="maxn">Later:</span>`+later.map((x,j)=>`<span class="maxn ${x.t===top?"maxtier":j===0?"next":""}">${reqName(x.r)} - R${x.L}</span>`).join("")+`</span>`;
 }
 /* website redraws keep the page's and inner tables' scroll positions */
 const _render0=render;
@@ -1710,7 +1734,7 @@ function bestKey(p,n){
   return ks[0]||"0";
 }
 /* ---- Droidex: every droid with its picture ---- */
-const DEX_VARS=[["0","Default"],["1","Gold"],["2","Diamond"],["3","Rainbow"],["4","Beskar"],["5","Galactic"],["6","Stellar"],["7n","Kyber (not activated)"],["7g","Kyber · Green"],["7b","Kyber · Blue"],["7p","Kyber · Purple"],["8","Scourge"]];
+const DEX_VARS=[["0","Default"],["1","Gold"],["2","Diamond"],["3","Rainbow"],["4","Beskar"],["5","Galactic"],["6","Stellar"],["7n","Kyber (not activated)"],["7g","Kyber · Green"],["7b","Kyber · Blue"],["7p","Kyber · Purple"],["7y","Kyber · Yellow"],["8","Scourge"]];
 function renderDex(){
   const q=document.getElementById("dex-q").value.trim().toLowerCase(), rar=document.getElementById("dex-rar").value,
         ty=document.getElementById("dex-type").value, vv=document.getElementById("dex-var").value, ownOnly=document.getElementById("dex-own").checked, p=cur();
@@ -1893,7 +1917,7 @@ function renderCounts(){
   if(!p){["ct-inv","ct-reb","ct-fus","ct-sdex"].forEach(i=>set(i,""));return}
   try{
     set("ct-inv",Object.keys(p.inv).length||"");
-    set("ct-reb",doneSet(p).size+"/40");
+    set("ct-reb",doneSet(p).size+"/"+MAX);
     set("ct-fus",FUSIONS.filter(f=>fusionState(p,f[1]).ok).length||"");
     set("ct-sdex",(p.sdex||[]).length+"/90");
   }catch(e){}
