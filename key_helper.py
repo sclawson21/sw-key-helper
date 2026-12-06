@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.12.0"
+VERSION = "1.12.2"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -2125,11 +2125,11 @@ def run_traits(sct):
 
 # Same list as the LMS Droid Tycoon website (name, type code, * = fusion only)
 DROID_RAW = {
-    "Common": "Gonk W,Mouse W,Pit W,R8 A,CB A,R3 A,R5 A,Imperial Probe B,B1 Battle B,ID10 B,DRK-1 Probe B",
+    "Common": "ION Probe W*,Quad Sentry A*,LFT-3R B*,Gonk W,Mouse W,Pit W,R8 A,CB A,R3 A,R5 A,Imperial Probe B,B1 Battle B,ID10 B,DRK-1 Probe B",
     "Rare": "EG-58 W,WHL-EX W*,BU-4D W,Senate Hovercam W,ARG W,ROLL-R W,Bal-Core W,BDX Explorer W,ZRO-TEC A*,R9 A,R4 A,A-LT A,2BB A,BTL-R B*,B1 Security B,HOV-R B,VECT-Arm B,NAV-EX B,SA-5 P",
-    "Epic": "EGL W,KT W,MPH A,N-UL W*,Gunrunner W,AMP Walker W,SEN-TRI W,Opti-Pod W,LO W,Groundmech W,SCRP-R A*,R2 A,TRAK-R A,R6 A,Util-Tec A,ORB-Walker A,BB A,OPT-AR B*,ARM-CORE B*,B1 Heavy B,Strike-Orb B,B2 Heavy B,LNG-Shot B,B2 Super B,Haul-R B,LOM P",
-    "Legendary": "JO9-4MN W,PLNK W,FUS-3 W*,RO-TOR W*,Mono-WLKR W,Mecha-Droid W,Proto-Roller W,QIK-BIT A*,R7 A,BB9 A,ORB-XL B*,Opti-STRK B,B2-RP B,Cyclo-Grav B,PZ P",
-    "Mythic": "ECG A,LOW-MO W*,RIV-3T W*,LUG-G W*,Loadlifter W,LEP W,RIC-1200 W,RIC W,Snow Mouse W,AXI-POD A*,MO-TRAK A,TRI-TEK A,DRFT-R A,CYCLENS A,X-ONK B*,SRV-O B*,KX B,IG B,TDA P",
+    "Epic": "STRD-3 W*,BI-Bit A*,EGL W,KT W,MPH A,N-UL W*,Gunrunner W,AMP Walker W,SEN-TRI W,Opti-Pod W,LO W,Groundmech W,SCRP-R A*,R2 A,TRAK-R A,R6 A,Util-Tec A,ORB-Walker A,BB A,OPT-AR B*,ARM-CORE B*,B1 Heavy B,Strike-Orb B,B2 Heavy B,LNG-Shot B,B2 Super B,Haul-R B,LOM P",
+    "Legendary": "HV-EE A*,TOR-Q B*,JO9-4MN W,PLNK W,FUS-3 W*,RO-TOR W*,Mono-WLKR W,Mecha-Droid W,Proto-Roller W,QIK-BIT A*,R7 A,BB9 A,ORB-XL B*,Opti-STRK B,B2-RP B,Cyclo-Grav B,PZ P",
+    "Mythic": "AX-L B*,MO-TRO A*,SKM-MR A*,KL-NK P*,ECG A,LOW-MO W*,RIV-3T W*,LUG-G W*,Loadlifter W,LEP W,RIC-1200 W,RIC W,Snow Mouse W,AXI-POD A*,MO-TRAK A,TRI-TEK A,DRFT-R A,CYCLENS A,X-ONK B*,SRV-O B*,KX B,IG B,TDA P",
     "Iconic": "Scourge Prime P,WG-22 B,D-O W,DJ R-3X W,BB-8 A,CB-23 A,Chopper A,R2-D2 A,IG-11 Marshal B,Mister Bones B,C-3PO P",
 }
 DROID_RARITY = {x[:x.rfind(" ")]: r for r, s in DROID_RAW.items() for x in s.split(",")}
@@ -5325,6 +5325,21 @@ def panel_action(name, data):
         cfg["window_place"] = None
         save_config()
         return ""
+    if name == "open_custom_pics":
+        folder = os.path.abspath(os.path.join(PIC_DIR, "custom"))
+        os.makedirs(folder, exist_ok=True)
+        readme = os.path.join(folder, "HOW TO ADD PICTURES.txt")
+        if not os.path.exists(readme):
+            with open(readme, "w", encoding="utf-8") as fh:
+                fh.write("Put your own droid pictures here (PNG, JPG or WEBP). They are used before the wiki's.\n\n"
+                         "Name each file after the droid, plus the variant if it isn't the Default one:\n"
+                         "    HV-EE.png\n    BI-Bit Gold.png\n    TOR-Q Stellar.png\n    AX-L Kyber.png\n\n"
+                         "A screenshot of the droid's card in the game works fine - crop it to just the droid.\n"
+                         "The app picks new files up within about 10 seconds.\n")
+        _custom["t"] = 0
+        if sys.platform == "win32":
+            os.startfile(folder)
+        return ""
     if name == "open_pings":
         folder = os.path.join(BASE_DIR, "pings")
         os.makedirs(folder, exist_ok=True)
@@ -5430,7 +5445,7 @@ def data_delete_player(pid):
 # ---- droid pictures: looked up on the Droid Tycoon wiki, saved next to the app ----
 WIKI_API = "https://star-wars-droid-tycoon.fandom.com/api.php"
 PIC_DIR = "droid_pictures"
-PIC_MATCH_VERSION = 3          # raise when the matching changes, so saved lists are redone
+PIC_MATCH_VERSION = 4          # raise when the matching changes, so saved lists are redone
 _pics = {"index": None, "status": "", "loading": False}
 _VARIANT_WORDS = {"default": "0", "base": "0", "basic": "0", "normal": "0", "regular": "0",
                   "gold": "1", "golden": "1", "diamond": "2", "rainbow": "3", "beskar": "4",
