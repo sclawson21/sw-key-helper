@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.12.2"
+VERSION = "1.12.3"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -4104,8 +4104,12 @@ def next_rebirth(fields):
     cycle = int(fields.get("cycle") or 1)
     cycle = min(max(cycle, 1), len(REBIRTH_CYCLES))
     done = set(int(x) for x in ((fields.get("done") or {}).get(str(cycle)) or []))
-    level = next((n for n in range(1, REBIRTH_MAX + 1) if n not in done), None)
-    out = {"cycle": cycle, "level": level, "name": fields.get("name", "")}
+    try:            # the player's goal level (set on the app's Rebirth page); default = all
+        goal = min(REBIRTH_MAX, max(1, int(fields.get("goal") or REBIRTH_MAX)))
+    except (TypeError, ValueError):
+        goal = REBIRTH_MAX
+    level = next((n for n in range(1, goal + 1) if n not in done), None)
+    out = {"cycle": cycle, "level": level, "name": fields.get("name", ""), "goal": goal}
     if level is None:
         return out
     inv = fields.get("inv") or {}
@@ -4160,6 +4164,9 @@ def rebirth_lines():
         return []
     who = f" \u00b7 {info['name']}" if info.get("name") and len(_players["list"]) > 1 else ""
     if info["level"] is None:
+        g = info.get("goal") or REBIRTH_MAX
+        if g < REBIRTH_MAX:
+            return [(f"Goal reached: rebirths 1\u2013{g} done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
         return [(f"All {REBIRTH_MAX} rebirths done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
     lines = [(f"NEXT: REBIRTH {info['level']} \u00b7 {info['credits']} credits{who}", FG)]
     for n in info["needs"]:

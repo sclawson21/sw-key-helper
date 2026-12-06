@@ -901,6 +901,9 @@ const KREQ={k:"g",kb:"b",kp:"p",ky:"y"}, KRANK={n:0,g:1,b:2,p:3,y:4};
 const CYCLES=RAW.map(s=>s.split("|").map(row=>row.split(",").map(x=>{const i=x.lastIndexOf(" "),c=x.slice(i+1);return KREQ[c]?{d:x.slice(0,i),t:7,kc:KREQ[c]}:{d:x.slice(0,i),t:TL[c]}})));
 const MAX=50;
 // Highest tier each droid is needed at across a whole cycle, and how many levels use it.
+// Goal level: the player can stop planning at a rebirth below the max (e.g. 40 of 50).
+const goalOf=p=>Math.min(MAX,Math.max(1,parseInt(p&&p.goal)||MAX));
+const cycR=p=>CYCLES[p.cycle-1].slice(0,goalOf(p));
 const MAXNEED=CYCLES.map(R=>{const m={};R.forEach((row,i)=>row.forEach(r=>{const e=m[r.d]||(m[r.d]={t:-1,lvl:0,n:0,last:0});e.n++;e.last=i+1;if(r.t>=e.t){e.t=r.t;e.lvl=i+1}}));return m});
 // Rewards. SRB_PAY: Nova Crystals if you Super Rebirth at that level; its permanent boosts are +2% credits and +10% XP per crystal of payout (e.g. R12: 11 → +22% credits, +110% XP).
 const SRB_PAY={12:11,13:16,14:22,15:29,16:37,17:46,18:56,19:67,20:79,21:92,22:106,23:121,24:137,25:154,26:172,27:191,28:211,29:232,30:254,31:277,32:301,33:326,34:352,35:379,36:407,37:436,38:466,39:497,40:529,41:562,42:596,43:631,44:667,45:704,46:742,47:781,48:821,49:862,50:904};
@@ -1092,7 +1095,7 @@ function met(p,r){
 // For each droid: highest variant still required in the rest of this cycle. Keep one copy at/above it,
 // or, if you don't have one yet, keep enough lower copies to fuse up to it (3 of a variant = 1 of the next).
 function saleList(p){
-  const done=doneSet(p), R=CYCLES[p.cycle-1];
+  const done=doneSet(p), R=cycR(p);
   const future={}; R.forEach((row,i)=>{if(!done.has(i+1))row.forEach(r=>{if(!future[r.d]||r.t>future[r.d].t)future[r.d]={t:r.t,lvl:i+1}})});
   const out=[];
   Object.keys(p.inv).forEach(d=>{
@@ -1287,7 +1290,7 @@ function onCollection(p){return [...new Set([...(p.added||[]),...Object.keys(p.i
 function renderInv(p){
   if(invView==="sdex") return renderSdex(p);
   let h="";
-  {const done=doneSet(p),nextL=CYCLES[p.cycle-1].findIndex((_,i)=>!done.has(i+1))+1,owned=Object.keys(p.inv).length,top=done.size?Math.max(...done):0,nc=p.cycle>=6?1:p.cycle+1,canSuper=top>=12;
+  {const done=doneSet(p),nextL=cycR(p).findIndex((_,i)=>!done.has(i+1))+1,owned=Object.keys(p.inv).length,top=done.size?Math.max(...done):0,nc=p.cycle>=6?1:p.cycle+1,canSuper=top>=12;
   const dz=`${owned} droid${owned===1?"":"s"}`;
   if(confirming==="wipe") h+=`<div class="panel wipe"><h3>Rebirth to level ${nextL}?</h3><p class="note">Marks Rebirth ${nextL} complete and clears all ${dz} from ${esc(p.name)}'s inventory. It can't be undone.</p>
       <div class="row"><button class="cta danger" data-act="wipeYes">Yes, rebirth</button><button class="cta quiet" data-act="cancel">Cancel</button></div></div>`;
@@ -1420,7 +1423,7 @@ function renderBase(p){
 // ---------- chips tab ----------
 let calcD="", calcFrom=0, calcTo=1;
 function renderChips(p){
-  const done=doneSet(p), R=CYCLES[p.cycle-1], curL=R.findIndex((_,i)=>!done.has(i+1))+1;
+  const done=doneSet(p), R=cycR(p), curL=R.findIndex((_,i)=>!done.has(i+1))+1;
   let h="";
   if(curL){
     let tot=0;
@@ -1445,14 +1448,15 @@ function renderChips(p){
 }
 
 function renderReb(p,done){
-  const R=CYCLES[p.cycle-1], curL=R.findIndex((_,i)=>!done.has(i+1))+1;
+  const R=cycR(p), curL=R.findIndex((_,i)=>!done.has(i+1))+1;
   let h=`<div class="panel"><div class="row spread"><div class="row"><label for="cycle" class="eyebrow">Cycle</label>
     <select id="cycle">${[1,2,3,4,5,6].map(c=>`<option value="${c}" ${c===p.cycle?"selected":""}>Cycle ${c}${c===1?"":" · after Super Rebirth "+(c-1)}</option>`).join("")}</select></div>
-    <label class="toggle"><input type="checkbox" id="hideDone" ${hideDone?"checked":""}> Hide completed</label></div>
+    <div class="row"><label for="goal" class="eyebrow">Goal</label><select id="goal" title="Only show and plan rebirths up to this level">${Array.from({length:MAX},(_,i)=>MAX-i).map(n=>`<option value="${n}" ${n===goalOf(p)?"selected":""}>${n===MAX?`Rebirth ${n} (all)`:`Rebirth ${n}`}</option>`).join("")}</select>
+    <label class="toggle"><input type="checkbox" id="hideDone" ${hideDone?"checked":""}> Hide completed</label></div></div>
     ${p.mods?`<div class="mods"><span>Credit modifier <strong>${modTxt(p.mods.credit)}</strong></span><span>XP modifier <strong>${modTxt(p.mods.xp)}</strong></span>${(()=>{const t=topOf(p);if(t>=MAX)return"";const dc=gainTo(t,t+1,"cm"),dx=gainTo(t,t+1,"xm");return`<span class="fx">Next rebirth: credits +${dc}x, XP +${dx}x</span>`})()}</div>`:`<p class="note">Add your credit and XP modifiers under Player settings to have them update as you rebirth.</p>`}
     <div class="rstep"><span class="eyebrow">Rebirth level</span><button class="step" data-act="rlvl" data-n="-1" aria-label="Undo last rebirth">−</button><span class="big">${Math.max(0,...done)}</span><button class="step" data-act="rlvl" data-n="1" aria-label="Complete next rebirth">+</button><span class="note">+ marks the next rebirth complete</span></div>
-    <div class="row spread"><span class="note">${done.size} of ${MAX} rebirths complete</span>${curL?`<span class="note">Next: R${curL} · <span class="mono">${CREDITS[curL-1]}</span></span>`:""}</div>
-    <div class="bar" aria-hidden="true"><i style="width:${done.size/MAX*100}%"></i></div>
+    <div class="row spread"><span class="note">${[...done].filter(l=>l<=goalOf(p)).length} of ${goalOf(p)} rebirths complete${goalOf(p)<MAX?` · goal R${goalOf(p)} (R${goalOf(p)+1}–${MAX} hidden)`:""}</span>${curL?`<span class="note">Next: R${curL} · <span class="mono">${CREDITS[curL-1]}</span></span>`:""}</div>
+    <div class="bar" aria-hidden="true"><i style="width:${Math.min(100,[...done].filter(l=>l<=goalOf(p)).length/goalOf(p)*100)}%"></i></div>
     <p class="note">Droids tick off automatically from your inventory when you own that variant or better.</p></div>
   <div class="rbar"><div class="seg" role="group" aria-label="View"><button data-act="rview" data-v="cards" aria-pressed="${rebView==="cards"}">Cards</button><button data-act="rview" data-v="list" aria-pressed="${rebView==="list"}">Droid list</button><button data-act="rview" data-v="table" aria-pressed="${rebView==="table"}">Rewards table</button></div><span class="fx">Cycle ${p.cycle} · Rebirth ${Math.max(0,...done)}</span></div>`;
   h+=`<label class="toggle" style="margin:-4px 0 2px"><input type="checkbox" id="hidePrio" ${hidePrio?"checked":""}> Hide the Priority and Sell lists</label>`;
@@ -1469,14 +1473,14 @@ function renderReb(p,done){
       <div class="row spread"><span class="note">${isDone?"Completed":all?"Ready to rebirth":row.filter(r=>!met(p,r)).length+" droid(s) missing"}</span>
       <button class="cta sm ${isDone?"quiet":all?"good":"quiet"}" data-act="lvl" data-l="${L}">${isDone?"Undo":"Mark complete"}</button></div></div>`;
   });
-  if(hideDone&&done.size===MAX) h+=`<p class="note empty">All ${MAX} rebirths done in cycle ${p.cycle}.</p>`;
+  if(R.every((_,i)=>done.has(i+1))) h+=`<p class="note empty">${goalOf(p)<MAX?`Goal reached: all rebirths up to ${goalOf(p)} done in cycle ${p.cycle}.`:`All ${MAX} rebirths done in cycle ${p.cycle}.`}</p>`;
   h+=`</div>`;
   return h+superPanel(p,done);
 }
 // Droids to focus on: rebirth levels still ahead that use them × how hard their rarity is. Droids you already own at the next tier needed drop off.
 const RWEIGHT={Common:1,Rare:2,Epic:3,Legendary:4,Mythic:5};
 function priorityList(p,done){
-  const R=CYCLES[p.cycle-1], m={};
+  const R=cycR(p), m={};
   R.forEach((row,i)=>{const L=i+1;if(done.has(L))return;row.forEach(r=>{const e=m[r.d]||(m[r.d]={d:r.d,n:0,max:-1,maxL:0,next:L,nextT:r.t});e.n++;if(r.t>=e.max){e.max=r.t;e.maxL=L}})});
   return Object.values(m).filter(e=>best(p,e.d)<e.nextT).map(e=>({...e,score:e.n*(RWEIGHT[D[e.d].rarity]||1)}))
     .sort((a,b)=>b.score-a.score||a.next-b.next||a.d.localeCompare(b.d));
@@ -1484,7 +1488,7 @@ function priorityList(p,done){
 let prioAll=false, rsellAll=false;
 // Droids used on completed levels that no remaining level in this cycle needs.
 function doneSellList(p,done){
-  const R=CYCLES[p.cycle-1], left=new Set(), m={};
+  const R=cycR(p), left=new Set(), m={};
   R.forEach((row,i)=>{if(!done.has(i+1))row.forEach(r=>left.add(r.d))});
   R.forEach((row,i)=>{const L=i+1;if(!done.has(L))return;row.forEach(r=>{if(left.has(r.d))return;const e=m[r.d]||(m[r.d]={d:r.d,last:0,max:-1});if(L>e.last)e.last=L;if(r.t>e.max)e.max=r.t})});
   return Object.values(m).map(e=>({...e,own:total(p,e.d)})).sort((a,b)=>(b.own>0)-(a.own>0)||b.last-a.last||a.d.localeCompare(b.d));
@@ -1510,7 +1514,7 @@ function priorityBox(p,done){
 // Every droid the cycle needs: times used, which levels, highest tier. Sorted rarest first.
 let dlShowDone=false;
 function droidListTable(p,done){
-  const m={};CYCLES[p.cycle-1].forEach((row,i)=>row.forEach(r=>{const e=m[r.d]||(m[r.d]={d:r.d,lv:[],max:-1,maxL:0,min:99,minL:0});e.lv.push({L:i+1,t:r.t});if(r.t>=e.max){e.max=r.t;e.maxL=i+1}if(r.t<e.min){e.min=r.t;e.minL=i+1}}));
+  const m={};cycR(p).forEach((row,i)=>row.forEach(r=>{const e=m[r.d]||(m[r.d]={d:r.d,lv:[],max:-1,maxL:0,min:99,minL:0});e.lv.push({L:i+1,t:r.t});if(r.t>=e.max){e.max=r.t;e.maxL=i+1}if(r.t<e.min){e.min=r.t;e.minL=i+1}}));
   const all=Object.values(m), finished=all.filter(e=>e.lv.every(x=>done.has(x.L))).length;
   const list=all.filter(e=>dlShowDone||!e.lv.every(x=>done.has(x.L))).sort((a,b)=>RARITIES.indexOf(D[b.d].rarity)-RARITIES.indexOf(D[a.d].rarity)||b.lv.length-a.lv.length||a.d.localeCompare(b.d));
   return `${finished?`<label class="toggle"><input type="checkbox" id="dlShowDone" ${dlShowDone?"checked":""}> Show ${finished} droid${finished>1?"s":""} no longer needed</label>`:""}<div class="tbl-wrap dlw"><table class="rt dl"><thead><tr><th class="l">Droid</th><th class="l">Rarity</th><th>Times</th><th class="l">Rebirth levels</th><th class="l">Lowest tier</th><th class="l">Highest tier</th><th class="l">You have</th></tr></thead><tbody>
@@ -1530,7 +1534,7 @@ function rewardsTable(p,done,curL){
   let h=`<div class="tbl-wrap"><table class="rt"><thead>
     <tr><th colspan="2"></th><th colspan="6">Rebirth rewards</th><th colspan="4" class="grp">If you Super Rebirth here</th></tr>
     <tr><th class="l">Rebirth</th><th>Cost</th><th>Credits</th><th>Credit mult.</th><th>XP mult.</th><th>Offline</th><th class="l">Base upgrade</th><th>Crystals</th><th>Crystals</th><th>Credits</th><th>XP</th><th>Run total</th></tr></thead><tbody>`;
-  for(let L=1;L<=MAX;L++){
+  for(let L=1;L<=goalOf(p);L++){
     const r=REW[L-1], s=srb(L), d=done.has(L), dash='<span class="fx">—</span>';
     h+=`<tr class="${d?"done":""} ${L===curL?"cur":""}"><td class="l ${d?"ok":""}">${d?"✓ ":""}R${L}</td><td class="mono">${CREDITS[L-1]}</td>
       <td class="mono">${r.cr||dash}</td><td>${r.cm||dash}</td><td>${r.xm||dash}</td><td>${r.off?esc(r.off):dash}</td><td class="l">${r.base||dash}</td>
@@ -1670,6 +1674,7 @@ document.addEventListener("change",e=>{
   if(s.id==="addDroid"){addD=s.value;lastAdded="";render();return}
   if(s.dataset.act==="qset"){setQty(p,s.dataset.d,s.dataset.v,+s.value);persist(activeId);render();return}
   if(s.id==="cycle"){p.cycle=+s.value;persist(activeId);render();return}
+  if(s.id==="goal"){p.goal=+s.value>=MAX?undefined:+s.value;if(p.goal===undefined)delete p.goal;persist(activeId);render();return}
   if(s.id==="rarF"){rarF=s.value;render();return}
   if(s.id==="goalTier"){goalTier=+s.value;render();return}
   if(s.id==="ownedOnlyInv"){ownedOnlyInv=s.checked;render();return}
@@ -1734,7 +1739,7 @@ function dimg(name,key,size){
 }
 /* every later rebirth in this cycle that needs droid d again, e.g. "· Galactic - 30 · Kyber - 38" */
 function laterUses(p,d,L){
-  const R=CYCLES[p.cycle-1], later=[];
+  const R=cycR(p), later=[];
   R.forEach((row,i)=>{if(i+1>L)row.forEach(r=>{if(r.d===d)later.push({L:i+1,t:r.t+(r.kc?KRANK[r.kc]/10:0),r})})});
   if(!later.length) return `<span class="later"><span class="maxn sellh">Not needed again · sell after this</span></span>`;
   const top=Math.max(...later.map(x=>x.t));
@@ -2141,7 +2146,7 @@ function renderCounts(){
   if(!p){["ct-inv","ct-reb","ct-fus","ct-sdex"].forEach(i=>set(i,""));return}
   try{
     set("ct-inv",Object.keys(p.inv).length||"");
-    set("ct-reb",doneSet(p).size+"/"+MAX);
+    set("ct-reb",[...doneSet(p)].filter(l=>l<=goalOf(p)).length+"/"+goalOf(p));
     set("ct-fus",FUSIONS.filter(f=>fusionState(p,f[1]).ok).length||"");
     set("ct-sdex",(p.sdex||[]).length+"/90");
   }catch(e){}
