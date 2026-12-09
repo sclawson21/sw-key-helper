@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.12.3"
+VERSION = "1.12.4"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -199,6 +199,7 @@ DEFAULTS = {
     "panel_height": 360,
     "show_rebirth": True,
     "hide_outside_game": True,  # hide the overlay while another window is in front
+    "overlay_in_capture": False,  # let Parsec / OBS / Discord see the overlay (normally kept out of screenshots)
     # --- Blueprint timers (under the NEXT MISSION box, only in the last few minutes) ---
     "timers_on": True,
     "timers_within": 5,         # minutes before a drop that the timer shows up
@@ -3997,10 +3998,25 @@ def make_click_through(win):
         ctypes.windll.user32.SetWindowLongW(hwnd, -20, style)
     except Exception:
         pass
-    try:
-        ctypes.windll.user32.SetWindowDisplayAffinity(hwnd_of(win), 0x11)  # exclude from capture
-    except Exception:
-        pass
+    _overlay_hwnds.add(hwnd_of(win))
+    _apply_capture_affinity(hwnd_of(win))
+
+
+_overlay_hwnds = set()
+
+
+def _apply_capture_affinity(hwnd=None):
+    """Normally the overlay is kept out of screen captures so it never covers what the app reads.
+    With "Show the overlay in Parsec / streams" on, it is captured like any other window."""
+    if sys.platform != "win32":
+        return
+    mode = 0 if cfg.get("overlay_in_capture") else 0x11   # WDA_NONE / WDA_EXCLUDEFROMCAPTURE
+    for h in ([hwnd] if hwnd else list(_overlay_hwnds)):
+        try:
+            if not ctypes.windll.user32.SetWindowDisplayAffinity(h, mode) and hwnd is None:
+                _overlay_hwnds.discard(h)                      # window is gone
+        except Exception:
+            pass
 
 
 def force_focus(win):
@@ -5130,6 +5146,7 @@ def panel_state():
             "window_place": cfg.get("window_place"),
             "show_rebirth": cfg.get("show_rebirth", True),
             "hide_outside_game": cfg.get("hide_outside_game", True),
+            "overlay_in_capture": cfg.get("overlay_in_capture", False),
             "timers_on": cfg.get("timers_on", True), "timers_within": cfg.get("timers_within", 5),
             "timers": cfg["timers"],
             "timers_now": [{"name": n, "left": round(sec)} for n, sec in blueprint_timers()],
@@ -5158,8 +5175,10 @@ def panel_set(key, value):
         cfg["press_delay"] = round(_clamp_num(value, DELAY_MIN * 1000, DELAY_MAX * 1000) / 1000, 3)
     elif key in ("require_prompt", "stop_if_unreadable", "overlay", "hide_when_paused",
                  "mini_badge", "discreet", "auto_update", "open_window_on_start", "show_rebirth",
-                 "hide_outside_game"):
+                 "hide_outside_game", "overlay_in_capture"):
         cfg[key] = _as_bool(value)
+        if key == "overlay_in_capture":
+            _apply_capture_affinity()
     elif key == "trait_wanted":
         if not isinstance(value, dict):
             return "bad value"
