@@ -202,6 +202,12 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
 .sys .tmr .cd{font-family:var(--mono);text-align:right}
 
 /* droidex */
+.wsite .nv-in{width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--fg);font:inherit;text-align:center}
+.wsite .nv-in.wide{width:100px}.wsite .nv-lbl{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.wsite .nv-steps{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:.85rem}.wsite .nv-steps b{color:var(--fg);font-weight:600}
+.wsite .nv-tot small{font-size:.5em;color:var(--muted);font-weight:500}
+.wsite .nv-tbl td{vertical-align:middle}.wsite .nv-fx{display:block;color:var(--muted);font-size:.78rem;font-weight:400;max-width:420px}
+.wsite .nv-sum{margin-top:10px;font-size:1rem}.wsite .nv-sum .ok{color:var(--good)}.wsite .nv-sum .bad{color:var(--bad)}
 .ask-wrap{display:flex;flex-direction:column;height:calc(100vh / var(--zoom,1) - 150px);min-height:380px;max-width:860px}
 .ask-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px}
 .ask-msg{max-width:85%;padding:10px 14px;border-radius:12px;line-height:1.45;font-size:.92rem}
@@ -510,6 +516,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
       <button class="sb-i" data-page="reb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Rebirth<span class="ct" id="ct-reb"></span></button>
       <button class="sb-i" data-page="fus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>Fusion<span class="ct" id="ct-fus"></span></button>
       <button class="sb-i" data-page="chips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Chips</button>
+      <button class="sb-i" data-page="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/></svg>Nova Shop</button>
       <button class="sb-i" data-page="sdex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/></svg>Scourgedex<span class="ct" id="ct-sdex"></span></button>
       <button class="sb-i" data-page="dex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Droidex</button>
       <button class="sb-i" data-page="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg>Ask</button>
@@ -1166,6 +1173,7 @@ function render(){
   if(tab==="inv") h+=renderInv(p);
   if(tab==="base") h+=renderBase(p);
   if(tab==="chips") h+=renderChips(p);
+  if(tab==="nova") h+=renderNova(p);
   if(tab==="reb") h+=renderReb(p,done);
   if(tab==="fus") h+=renderFus(p);
   if(tab==="sell") h+=renderSell(p,sales);
@@ -1422,6 +1430,58 @@ function renderBase(p){
 }
 
 // ---------- chips tab ----------
+// ---------- Nova Shop calculator (prices: NOVA, defined with the Ask page) ----------
+let novaSel="Critical Amount";
+const novaSum=(u,from,to)=>{let t=0;for(let l=from+1;l<=to;l++){const c=novaCost(u,l);if(c==null)break;t+=c}return t};
+const novaClamp=(u,v)=>Math.max(0,Math.min(novaMax(u)===Infinity?9999:novaMax(u),parseInt(v)||0));
+function novaPlan(p){if(!p.nova||typeof p.nova!=="object")p.nova={};return p.nova}
+function novaCalcHtml(p){
+  const u=NOVA.find(x=>x[0]===novaSel)||NOVA[0], pl=novaPlan(p)[u[0]]||[0,0];
+  const from=novaClamp(u,novaCalcHtml.from??pl[0]), to=novaClamp(u,novaCalcHtml.to??Math.max(pl[1]||0,from+1));
+  const parts=[];for(let l=from+1;l<=to;l++)parts.push(`<span>L${l} <b>${n0(novaCost(u,l))}</b></span>`);
+  const shown=parts.length>40?[...parts.slice(0,20),"<span>…</span>",...parts.slice(-5)]:parts;
+  return `<div class="tools">
+    <select id="novaSel" style="flex:1 1 200px" aria-label="Upgrade">${NOVA.map(x=>`<option ${x[0]===u[0]?"selected":""}>${esc(x[0])}</option>`).join("")}</select>
+    <label class="nv-lbl">From level <input type="number" id="novaFrom" min="0" value="${from}" class="nv-in"></label>
+    <label class="nv-lbl">To level <input type="number" id="novaTo" min="0" value="${to}" class="nv-in"></label></div>
+    <p class="note">${u[2]?esc(u[2])+". ":""}${u[4]?esc(u[4])+" ":""}${novaMax(u)===Infinity?`No max level – each level costs ${n0(u[3].step)} more than the last.`:`Max level ${novaMax(u)}.`}</p>
+    <div class="row spread"><span>${esc(u[0])} · level ${from} → ${to}</span><strong class="bigv mono nv-tot">${to>from?n0(novaSum(u,from,to)):"0"} <small>Nova Crystals</small></strong></div>
+    ${to>from?`<div class="nv-steps mono">${shown.join("")}</div>`:`<p class="note">Pick a higher “To level”.</p>`}`;
+}
+function novaRowCost(u,pl){const a=novaClamp(u,pl[0]),b=novaClamp(u,pl[1]);return b>a?novaSum(u,a,b):0}
+function novaTotals(p){const P=novaPlan(p);let t=0;NOVA.forEach(u=>{if(P[u[0]])t+=novaRowCost(u,P[u[0]])});return t}
+function novaSummary(p){const t=novaTotals(p),have=parseInt(p.novaHave)||0,diff=have-t;
+  return `<span>Plan total: <strong class="mono">${n0(t)}</strong> Nova Crystals</span>${have||t?`<span class="${diff>=0?"ok":"bad"}">${diff>=0?`You have enough · ${n0(diff)} left over`:`Short by ${n0(-diff)}`}</span>`:""}`}
+function renderNova(p){
+  const P=novaPlan(p);
+  let h=`<div class="panel"><h3>Nova Crystal calculator</h3><div id="nova-calc">${novaCalcHtml(p)}</div></div>`;
+  h+=`<div class="panel"><div class="row spread"><h3 style="margin:0">My upgrade plan</h3>
+      <label class="nv-lbl">Nova Crystals I have <input type="number" id="novaHave" min="0" value="${parseInt(p.novaHave)||0}" class="nv-in wide"></label></div>
+    <p class="note">Enter the level you're at and the level you want. Saved for ${esc(p.name)}.</p>
+    <div class="tbl-wrap"><table class="rt nv-tbl"><thead><tr><th class="l">Upgrade</th><th>Max</th><th>Now</th><th>Goal</th><th>Crystals</th></tr></thead><tbody>
+    ${NOVA.map((u,i)=>{const pl=P[u[0]]||[0,0],c=novaRowCost(u,pl);return `<tr data-nv="${i}"><td class="l"><strong>${esc(u[0])}</strong>${u[2]||u[4]?`<small class="nv-fx">${esc([u[2],u[4]].filter(Boolean).join(" · "))}</small>`:""}</td>
+      <td class="mono">${novaMax(u)===Infinity?"∞":novaMax(u)}</td>
+      <td><input type="number" class="nv-in nv-cur" min="0" ${novaMax(u)!==Infinity?`max="${novaMax(u)}"`:""} value="${pl[0]||0}" aria-label="${esc(u[0])} level now"></td>
+      <td><input type="number" class="nv-in nv-goal" min="0" ${novaMax(u)!==Infinity?`max="${novaMax(u)}"`:""} value="${pl[1]||0}" aria-label="${esc(u[0])} goal level"></td>
+      <td class="mono nv-cost">${c?n0(c):"–"}</td></tr>`}).join("")}
+    </tbody></table></div>
+    <div class="row spread nv-sum" id="nova-sum">${novaSummary(p)}</div>
+    <p class="note">Prices from droidtycoonhelper.com and the Droidex guides. Tell me if one doesn't match your shop.</p></div>`;
+  return h;
+}
+function novaInput(e){
+  const t=e.target,p=cur();if(!p)return false;
+  if(t.id==="novaFrom"||t.id==="novaTo"){novaCalcHtml[t.id==="novaFrom"?"from":"to"]=parseInt(t.value)||0;
+    const box=document.getElementById("nova-calc"),f=document.activeElement&&document.activeElement.id,pos=t.value.length;
+    box.innerHTML=novaCalcHtml(p);const n=document.getElementById(f);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return true}
+  if(t.id==="novaHave"){p.novaHave=parseInt(t.value)||0;document.getElementById("nova-sum").innerHTML=novaSummary(p);return true}
+  const tr=t.closest&&t.closest("tr[data-nv]");if(!tr)return false;
+  const u=NOVA[+tr.dataset.nv],P=novaPlan(p),pl=P[u[0]]||[0,0];
+  pl[t.classList.contains("nv-cur")?0:1]=parseInt(t.value)||0;
+  if(pl[0]||pl[1])P[u[0]]=pl;else delete P[u[0]];
+  const c=novaRowCost(u,pl);tr.querySelector(".nv-cost").textContent=c?n0(c):"–";
+  document.getElementById("nova-sum").innerHTML=novaSummary(p);return true;
+}
 let calcD="", calcFrom=0, calcTo=1;
 function renderChips(p){
   const done=doneSet(p), R=cycR(p), curL=R.findIndex((_,i)=>!done.has(i+1))+1;
@@ -1688,13 +1748,16 @@ document.addEventListener("change",e=>{
   if(s.dataset.act==="sdex"){const n=s.dataset.d,f=new Set(p.sdex||[]);s.checked?f.add(n):f.delete(n);p.sdex=[...f];persist(activeId);render();return}
   if(s.id==="sdexHide"){sdexHide=s.checked;render();return}
   if(s.id==="tierF"){tierF=s.value;render();return}
+  if(s.id==="novaSel"){novaSel=s.value;novaCalcHtml.from=novaCalcHtml.to=undefined;render();return}
+  if(s.id==="novaFrom"||s.id==="novaTo")return;
+  if(s.id==="novaHave"||s.classList.contains("nv-cur")||s.classList.contains("nv-goal")){novaInput(e);persist(activeId);return}
   if(s.id==="calcD"){calcD=s.value;render();return}
   if(s.id==="calcFrom"){calcFrom=+s.value;if(calcTo<=calcFrom)calcTo=Math.min(7,calcFrom+1);render();return}
   if(s.id==="calcTo"){calcTo=+s.value;render();return}
   if(s.id==="hideDone"){hideDone=s.checked;render();return}
   if(s.id==="keepFusion"){keepFusion=s.checked;render();return}
 });
-document.addEventListener("input",e=>{if(e.target.id==="search"){q=e.target.value;render()}});
+document.addEventListener("input",e=>{if(e.target.id==="search"){q=e.target.value;render();return}if(tab==="nova")novaInput(e)});
 
 function renderPS(p){const box=document.getElementById('ps-box');if(!box)return;const h0=`<div class="panel" style="margin-top:8px">
     <span class="eyebrow">Credit &amp; XP modifiers</span>
@@ -1993,6 +2056,7 @@ const PAGES={
   reb:["Rebirth Tracker","Your path, the droids each rebirth needs and its rewards.","data"],
   fus:["Fusion","Recipes, what you can make now and what you've made.","data"],
   chips:["Chip Upgrades","Chips for your next rebirth, and an upgrade calculator.","data"],
+  nova:["Nova Shop","How many Nova Crystals an upgrade costs, and a plan for all of them.","data"],
   sdex:["Scourgedex","Hand in one Scourge of every droid.","data"],
   dex:["Droidex","Every droid and variant, with pictures.","dex"],
   ask:["Ask","Quick answers about Droid Tycoon from the app's data.","sys"],
@@ -2002,7 +2066,7 @@ const PAGES={
   clicker:["Auto Clicker","Scrap Hit clicking, Potion Grab or Auto Farm.","sys"],
   scanner:["Droid Scanner","Add droids to your inventory straight from the game.","sys"],
   settings:["Settings","Overlay, updates, pictures and account.","sys"]};
-const DATA_TAB={inv:"inv",reb:"reb",fus:"fus",chips:"chips",sdex:"inv"};
+const DATA_TAB={inv:"inv",reb:"reb",fus:"fus",chips:"chips",nova:"nova",sdex:"inv"};
 let S=null, page=null, pickedMode="fishing", misses=0, lastDataVer=null, sentPlayer=null, lastSig=null;
 const touched={};
 const store={get(k,d){try{const v=localStorage.getItem("swkh-"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
