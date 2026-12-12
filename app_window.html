@@ -207,6 +207,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
 .wsite .nv-steps{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--muted);font-size:.85rem}.wsite .nv-steps b{color:var(--fg);font-weight:600}
 .wsite .nv-tot small{font-size:.5em;color:var(--muted);font-weight:500}
 .wsite .nv-tbl td{vertical-align:middle}.wsite .nv-fx{display:block;color:var(--muted);font-size:.78rem;font-weight:400;max-width:420px}
+.wsite .nv-rm{background:none;border:1px solid var(--line-2);color:var(--muted);border-radius:8px;width:30px;height:30px;cursor:pointer}.wsite .nv-rm:hover{color:var(--bad);border-color:var(--bad)}
 .wsite .nv-sum{margin-top:10px;font-size:1rem}.wsite .nv-sum .ok{color:var(--good)}.wsite .nv-sum .bad{color:var(--bad)}
 .ask-wrap{display:flex;flex-direction:column;height:calc(100vh / var(--zoom,1) - 150px);min-height:380px;max-width:860px}
 .ask-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px}
@@ -1451,24 +1452,34 @@ function novaCalcHtml(p){
 function novaRowCost(u,pl){const a=novaClamp(u,pl[0]),b=novaClamp(u,pl[1]);return b>a?novaSum(u,a,b):0}
 function novaTotals(p){const P=novaPlan(p);let t=0;NOVA.forEach(u=>{if(P[u[0]])t+=novaRowCost(u,P[u[0]])});return t}
 function novaSummary(p){const t=novaTotals(p),have=parseInt(p.novaHave)||0,diff=have-t;
-  return `<span>Plan total: <strong class="mono">${n0(t)}</strong> Nova Crystals</span>${have||t?`<span class="${diff>=0?"ok":"bad"}">${diff>=0?`You have enough · ${n0(diff)} left over`:`Short by ${n0(-diff)}`}</span>`:""}`}
+  return `<span>Plan total: <strong class="mono">${n0(t)}</strong> Nova Crystals</span>${have?`<span class="${diff>=0?"ok":"bad"}">${diff>=0?`You have enough · ${n0(diff)} left over`:`Short by ${n0(-diff)}`}</span>`:""}`}
 function renderNova(p){
   const P=novaPlan(p);
   let h=`<div class="panel"><h3>Nova Crystal calculator</h3><div id="nova-calc">${novaCalcHtml(p)}</div></div>`;
   h+=`<div class="panel"><div class="row spread"><h3 style="margin:0">My upgrade plan</h3>
       <label class="nv-lbl">Nova Crystals I have <input type="number" id="novaHave" min="0" value="${parseInt(p.novaHave)||0}" class="nv-in wide"></label></div>
-    <p class="note">Enter the level you're at and the level you want. Saved for ${esc(p.name)}.</p>
-    <div class="tbl-wrap"><table class="rt nv-tbl"><thead><tr><th class="l">Upgrade</th><th>Max</th><th>Now</th><th>Goal</th><th>Crystals</th></tr></thead><tbody>
-    ${NOVA.map((u,i)=>{const pl=P[u[0]]||[0,0],c=novaRowCost(u,pl);return `<tr data-nv="${i}"><td class="l"><strong>${esc(u[0])}</strong>${u[2]||u[4]?`<small class="nv-fx">${esc([u[2],u[4]].filter(Boolean).join(" · "))}</small>`:""}</td>
+    ${(()=>{const left=NOVA.filter(u=>!P[u[0]]);return `<div class="tools"><select id="novaAdd" style="flex:1 1 240px" aria-label="Add an upgrade to the plan"><option value="">+ Add an upgrade to your plan…</option>${left.map(u=>`<option>${esc(u[0])}</option>`).join("")}</select>${left.length?`<button type="button" class="cta quiet sm" data-nv-act="all">Add all</button>`:""}${Object.keys(P).length?`<button type="button" class="cta quiet sm" data-nv-act="clear">Remove all</button>`:""}</div>`})()}
+    ${Object.keys(P).length?`<p class="note">Enter the level you're at and the level you want. Saved for ${esc(p.name)}.</p>
+    <div class="tbl-wrap"><table class="rt nv-tbl"><thead><tr><th class="l">Upgrade</th><th>Max</th><th>Now</th><th>Goal</th><th>Crystals</th><th></th></tr></thead><tbody>
+    ${NOVA.map((u,i)=>[u,i]).filter(([u])=>P[u[0]]).map(([u,i])=>{const pl=P[u[0]],c=novaRowCost(u,pl);return `<tr data-nv="${i}"><td class="l"><strong>${esc(u[0])}</strong>${u[2]||u[4]?`<small class="nv-fx">${esc([u[2],u[4]].filter(Boolean).join(" · "))}</small>`:""}</td>
       <td class="mono">${novaMax(u)===Infinity?"∞":novaMax(u)}</td>
       <td><input type="number" class="nv-in nv-cur" min="0" ${novaMax(u)!==Infinity?`max="${novaMax(u)}"`:""} value="${pl[0]||0}" aria-label="${esc(u[0])} level now"></td>
       <td><input type="number" class="nv-in nv-goal" min="0" ${novaMax(u)!==Infinity?`max="${novaMax(u)}"`:""} value="${pl[1]||0}" aria-label="${esc(u[0])} goal level"></td>
-      <td class="mono nv-cost">${c?n0(c):"–"}</td></tr>`}).join("")}
-    </tbody></table></div>
+      <td class="mono nv-cost">${c?n0(c):"–"}</td>
+      <td><button type="button" class="nv-rm" data-nv-act="rm" title="Remove from plan" aria-label="Remove ${esc(u[0])} from plan">✕</button></td></tr>`}).join("")}
+    </tbody></table></div>`:`<p class="note empty">Your plan is empty. Add the upgrades you want above, then set their levels.</p>`}
     <div class="row spread nv-sum" id="nova-sum">${novaSummary(p)}</div>
     <p class="note">Prices from droidtycoonhelper.com and the Droidex guides. Tell me if one doesn't match your shop.</p></div>`;
   return h;
 }
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-nv-act]"),p=cur();if(!b||!p)return;
+  const P=novaPlan(p),a=b.dataset.nvAct;
+  if(a==="rm"){const tr=b.closest("tr[data-nv]");delete P[NOVA[+tr.dataset.nv][0]]}
+  if(a==="all")NOVA.forEach(u=>{if(!P[u[0]])P[u[0]]=[0,0]});
+  if(a==="clear")for(const k of Object.keys(P))delete P[k];
+  persist(activeId);render();
+});
 function novaInput(e){
   const t=e.target,p=cur();if(!p)return false;
   if(t.id==="novaFrom"||t.id==="novaTo"){novaCalcHtml[t.id==="novaFrom"?"from":"to"]=parseInt(t.value)||0;
@@ -1478,7 +1489,7 @@ function novaInput(e){
   const tr=t.closest&&t.closest("tr[data-nv]");if(!tr)return false;
   const u=NOVA[+tr.dataset.nv],P=novaPlan(p),pl=P[u[0]]||[0,0];
   pl[t.classList.contains("nv-cur")?0:1]=parseInt(t.value)||0;
-  if(pl[0]||pl[1])P[u[0]]=pl;else delete P[u[0]];
+  P[u[0]]=pl;
   const c=novaRowCost(u,pl);tr.querySelector(".nv-cost").textContent=c?n0(c):"–";
   document.getElementById("nova-sum").innerHTML=novaSummary(p);return true;
 }
@@ -1750,6 +1761,7 @@ document.addEventListener("change",e=>{
   if(s.id==="tierF"){tierF=s.value;render();return}
   if(s.id==="novaSel"){novaSel=s.value;novaCalcHtml.from=novaCalcHtml.to=undefined;render();return}
   if(s.id==="novaFrom"||s.id==="novaTo")return;
+  if(s.id==="novaAdd"){if(s.value){novaPlan(p)[s.value]=[0,0];persist(activeId);render()}return}
   if(s.id==="novaHave"||s.classList.contains("nv-cur")||s.classList.contains("nv-goal")){novaInput(e);persist(activeId);return}
   if(s.id==="calcD"){calcD=s.value;render();return}
   if(s.id==="calcFrom"){calcFrom=+s.value;if(calcTo<=calcFrom)calcTo=Math.min(7,calcFrom+1);render();return}
