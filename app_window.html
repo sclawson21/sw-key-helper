@@ -208,6 +208,8 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
 .wsite .nv-tot small{font-size:.5em;color:var(--muted);font-weight:500}
 .wsite .nv-tbl td{vertical-align:middle}.wsite .nv-fx{display:block;color:var(--muted);font-size:.78rem;font-weight:400;max-width:420px}
 .wsite .nv-rm{background:none;border:1px solid var(--line-2);color:var(--muted);border-radius:8px;width:30px;height:30px;cursor:pointer}.wsite .nv-rm:hover{color:var(--bad);border-color:var(--bad)}
+.wsite .kyb-need{display:flex;flex-direction:column;gap:2px;margin:8px 0 4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}.wsite .kyb-need strong{font-size:1.15rem;margin:0 4px 0 8px}
+.wsite .ct-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wsite .ct-grid>div{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}.wsite .ct-grid strong{font-size:1.25rem}
 .wsite .nv-sum{margin-top:10px;font-size:1rem}.wsite .nv-sum .ok{color:var(--good)}.wsite .nv-sum .bad{color:var(--bad)}
 .ask-wrap{display:flex;flex-direction:column;height:calc(100vh / var(--zoom,1) - 150px);min-height:380px;max-width:860px}
 .ask-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px}
@@ -1493,6 +1495,36 @@ function novaInput(e){
   const c=novaRowCost(u,pl);tr.querySelector(".nv-cost").textContent=c?n0(c):"–";
   document.getElementById("nova-sum").innerHTML=novaSummary(p);return true;
 }
+// ---------- Kyber Crystals to activate the Kyber droids this cycle needs ----------
+// Activation (and each reroll) costs by rarity; colour odds since v1.41: Green 40%, Blue 30%, Purple 20%, Yellow 10%.
+const KYB_COST={Common:1,Rare:2,Epic:4,Legendary:7,Mythic:10};
+const KYB_ROLLS={g:1,b:1/0.6,p:1/0.3,y:(1-Math.pow(0.9,15))/0.1}; // average rolls for that colour or better (Yellow guaranteed by roll 15)
+function kyberNeed(p){
+  const need={},left={},done=doneSet(p);
+  cycR(p).forEach((row,i)=>row.forEach(r=>{if(r.t===7){const k=r.kc||"g";
+    if(!need[r.d]||KRANK[k]>KRANK[need[r.d]])need[r.d]=k;
+    if(!done.has(i+1)&&(!left[r.d]||KRANK[k]>KRANK[left[r.d]]))left[r.d]=k}}));   // rebirths already done don't need anything
+  let min=0,avg=0,leftMin=0,leftAvg=0,todo=0;const names=Object.keys(need);
+  names.forEach(d=>{
+    const c=KYB_COST[(D[d]||{}).rarity]||0,k=need[d],rolls=KYB_ROLLS[k];
+    min+=c;avg+=c*rolls;
+  });
+  Object.keys(left).forEach(d=>{
+    const c=KYB_COST[(D[d]||{}).rarity]||0,k=left[d],rolls=KYB_ROLLS[k];
+    if(met(p,{d,t:7,kc:k}))return;
+    todo++;
+    // already activated in a lower colour: it only needs rerolls (same average as rolling from scratch)
+    leftMin+=c;leftAvg+=c*rolls;
+  });
+  return {count:names.length,min,avg:Math.round(avg),todo,leftMin,leftAvg:Math.round(leftAvg),colours:names.reduce((o,d)=>(o[need[d]]=(o[need[d]]||0)+1,o),{})};
+}
+function kyberNeedHtml(p){
+  const k=kyberNeed(p);if(!k.count)return"";
+  const parts=[["g","any colour"],["b","Blue+"],["p","Purple+"],["y","Yellow"]].filter(([c])=>k.colours[c]).map(([c,l])=>`${k.colours[c]} ${l}`).join(" · ");
+  return `<div class="kyb-need"><span><span class="eyebrow">Kyber Crystals${goalOf(p)<MAX?` to R${goalOf(p)}`:""}</span>
+    <strong class="mono">${k.leftMin.toLocaleString()}</strong> still needed${k.leftAvg>k.leftMin?` <span class="fx">(about ${k.leftAvg.toLocaleString()} on average with rerolls for colours)</span>`:""}</span>
+    <span class="fx">${k.todo?`${k.todo} Kyber droid${k.todo>1?"s":""} still to activate for the rebirths left`:"Every Kyber droid you still need is activated"}  · whole cycle (${k.count} droids: ${parts}): ${k.min.toLocaleString()} minimum, ~${k.avg.toLocaleString()} average</span></div>`;
+}
 let calcD="", calcFrom=0, calcTo=1;
 function renderChips(p){
   const done=doneSet(p), R=cycR(p), curL=R.findIndex((_,i)=>!done.has(i+1))+1;
@@ -1525,6 +1557,7 @@ function renderReb(p,done){
     <select id="cycle">${[1,2,3,4,5,6].map(c=>`<option value="${c}" ${c===p.cycle?"selected":""}>Cycle ${c}${c===1?"":" · after Super Rebirth "+(c-1)}</option>`).join("")}</select></div>
     <div class="row"><label for="goal" class="eyebrow">Goal</label><select id="goal" title="Only show and plan rebirths up to this level">${Array.from({length:MAX},(_,i)=>MAX-i).map(n=>`<option value="${n}" ${n===goalOf(p)?"selected":""}>${n===MAX?`Rebirth ${n} (all)`:`Rebirth ${n}`}</option>`).join("")}</select>
     <label class="toggle"><input type="checkbox" id="hideDone" ${hideDone?"checked":""}> Hide completed</label></div></div>
+    ${kyberNeedHtml(p)}
     ${p.mods?`<div class="mods"><span>Credit modifier <strong>${modTxt(p.mods.credit)}</strong></span><span>XP modifier <strong>${modTxt(p.mods.xp)}</strong></span>${(()=>{const t=topOf(p);if(t>=MAX)return"";const dc=gainTo(t,t+1,"cm"),dx=gainTo(t,t+1,"xm");return`<span class="fx">Next rebirth: credits +${dc}x, XP +${dx}x</span>`})()}</div>`:`<p class="note">Add your credit and XP modifiers under Player settings to have them update as you rebirth.</p>`}
     <div class="rstep"><span class="eyebrow">Rebirth level</span><button class="step" data-act="rlvl" data-n="-1" aria-label="Undo last rebirth">−</button><span class="big">${Math.max(0,...done)}</span><button class="step" data-act="rlvl" data-n="1" aria-label="Complete next rebirth">+</button><span class="note">+ marks the next rebirth complete</span></div>
     <div class="row spread"><span class="note">${[...done].filter(l=>l<=goalOf(p)).length} of ${goalOf(p)} rebirths complete${goalOf(p)<MAX?` · goal R${goalOf(p)} (R${goalOf(p)+1}–${MAX} hidden)`:""}</span>${curL?`<span class="note">Next: R${curL} · <span class="mono">${CREDITS[curL-1]}</span></span>`:""}</div>
@@ -1599,7 +1632,7 @@ function rewardStrip(p,L){
   const r=REW[L-1], s=srb(L), v=x=>x||"—";
   const stats=[["Credit multiplier",r.cm],["XP multiplier",r.xm],["Offline earnings",r.off],["Base upgrade",r.base],["Credits",r.cr]].filter(x=>x[1]).map(([k,x])=>`<span><span class="fx">${k}:</span> <strong>${esc(x)}</strong></span>`).join("");
   const left=`<div><span class="k">Rebirth rewards</span><span class="rw">${r.nc?`<span><span class="nc">${r.nc} Nova Crystals</span></span>`:""}${stats}</span>${r.other.length?`<span class="fx">${r.other.map(esc).join(" · ")}</span>`:""}${L>40?`<span class="fx">Rewards for rebirths 41–50 aren’t published yet.</span>`:""}</div>`;
-  const right=s?`<div class="srb"><span class="k">Super Rebirth here</span><span class="rw"><span><span class="nc">${s.pay} Nova Crystals</span></span><span><span class="fx">Credits:</span> <strong>${pct(s.credit)}</strong></span><span><span class="fx">XP:</span> <strong>${pct(s.xp)}</strong>${s.est?"*":""}</span></span><span class="fx">${s.run} crystals total for the run, counting rebirth rewards${s.est?" · *boosts calculated, not published":""}</span></div>`:"";
+  const right=s?`<div class="srb"><span class="k">Super Rebirth here</span><span class="rw"><span><span class="nc">${s.pay} Nova Crystals</span></span><span><span class="fx">Credits:</span> <strong>${"+"+modTxt(s.credit)}</strong></span><span><span class="fx">XP:</span> <strong>${"+"+modTxt(s.xp)}</strong>${s.est?"*":""}</span></span><span class="fx">${s.run} crystals total for the run, counting rebirth rewards${s.est?" · *boosts calculated, not published":""}</span></div>`:"";
   return `<div class="rew">${left}${right}</div>`;
 }
 function rewardsTable(p,done,curL){
@@ -1611,16 +1644,38 @@ function rewardsTable(p,done,curL){
     h+=`<tr class="${d?"done":""} ${L===curL?"cur":""}"><td class="l ${d?"ok":""}">${d?"✓ ":""}R${L}</td><td class="mono">${CREDITS[L-1]}</td>
       <td class="mono">${r.cr||dash}</td><td>${r.cm||dash}</td><td>${r.xm||dash}</td><td>${r.off?esc(r.off):dash}</td><td class="l">${r.base||dash}</td>
       <td>${r.nc?`<span class="nc">${r.nc}</span>`:dash}</td>
-      ${s?`<td class="s"><span class="nc">${s.pay}</span></td><td class="s">${pct(s.credit)}${s.est?"*":""}</td><td class="s">${pct(s.xp)}${s.est?"*":""}</td><td class="s">${s.run}</td>`:`<td class="s" colspan="4" style="text-align:center;color:var(--muted)">${L===1?"Unlocks at R12":""}</td>`}</tr>`;
+      ${s?`<td class="s"><span class="nc">${s.pay}</span></td><td class="s">${"+"+modTxt(s.credit)}${s.est?"*":""}</td><td class="s">${"+"+modTxt(s.xp)}${s.est?"*":""}</td><td class="s">${s.run}</td>`:`<td class="s" colspan="4" style="text-align:center;color:var(--muted)">${L===1?"Unlocks at R12":""}</td>`}</tr>`;
   }
   return h+`</tbody></table></div><p class="note">Rebirth rewards are from the Droid Tycoon wiki; weapon racks, base changes and crit bonuses are on each level card. Super Rebirth credit and XP are permanent boosts. “Run total” adds crystals from every rebirth up to that level plus the Super Rebirth payout. * calculated from the payout; not published for R36–39; R41–50 payouts are estimates (rewards for R41–50 aren’t published yet).</p>`;
 }
+function cycleTotals(p,done){
+  const lv=[...done].filter(l=>l>=1&&l<=MAX);
+  let cm=0,xm=0,nc=0;lv.forEach(l=>{cm+=rowGain(l,"cm");xm+=rowGain(l,"xm");nc+=REW[l-1].nc||0});
+  cm/=100;xm/=100;
+  const top=lv.length?Math.max(...lv):0, s=srb(top), est=lv.some(l=>l>33);
+  const sx=v=>(v>=0?"+":"−")+modTxt(Math.abs(v));
+  let h=`<div class="panel cyc-tot"><h3>Cycle ${p.cycle} totals</h3><p class="note">Gained from the ${lv.length} rebirth${lv.length===1?"":"s"} done this cycle.</p>
+    <div class="ct-grid">
+      <div><span class="eyebrow">Credits</span><strong class="mono">${sx(cm)}</strong></div>
+      <div><span class="eyebrow">XP</span><strong class="mono">${sx(xm)}</strong></div>
+      <div><span class="eyebrow">Nova Crystals</span><strong class="mono nc">${nc.toLocaleString()}</strong></div></div>`;
+  if(s){
+    const dc=s.credit, dx=xm+s.xp, tn=nc+s.pay;   // credits: this cycle's rebirth gains are reset, the crystal boost stays
+    h+=`<p class="note" style="margin-top:12px">If you Super Rebirth now at rebirth ${top}${s.est?" (payout estimated)":""}: +${s.pay.toLocaleString()} Nova Crystals, and the credit gains above are reset (−${modTxt(cm)}). What the whole cycle leaves you with:</p>
+    <div class="ct-grid">
+      <div><span class="eyebrow">Credits</span><strong class="mono">${sx(dc)}</strong></div>
+      <div><span class="eyebrow">XP</span><strong class="mono">${sx(dx)}</strong></div>
+      <div><span class="eyebrow">Nova Crystals</span><strong class="mono nc">${tn.toLocaleString()}</strong></div></div>`;
+  }else if(top) h+=`<p class="note" style="margin-top:12px">Super Rebirth unlocks at rebirth 12.</p>`;
+  if(est) h+=`<p class="note">XP for rebirths 34–40 and credits/XP for 41–50 are estimates until the game's numbers are known.</p>`;
+  return h+`</div>`;
+}
 function superPanel(p,done){
-  let h="";
+  let h=cycleTotals(p,done);
   if(done.size>=12){
     const next=p.cycle>=6?1:p.cycle+1;
     const top=Math.max(...[...done]), s=srb(Math.min(top,MAX));
-    h+=`<div class="panel"><h3>Super Rebirth</h3>${s?`<p class="note">At rebirth ${top} you'd get <span class="nc">${s.pay} Nova Crystals</span>, ${pct(s.credit)} credits and ${pct(s.xp)} XP.</p>`:""}<p class="note">Unlocked after rebirth 12. The game resets your base and droids, so this moves ${esc(p.name)} to cycle ${next} and clears the inventory.</p>
+    h+=`<div class="panel"><h3>Super Rebirth</h3>${s?`<p class="note">At rebirth ${top} you'd get <span class="nc">${s.pay} Nova Crystals</span>, +${modTxt(s.credit)} credits and +${modTxt(s.xp)} XP.</p>`:""}<p class="note">Unlocked after rebirth 12. The game resets your base and droids, so this moves ${esc(p.name)} to cycle ${next} and clears the inventory.</p>
       ${confirming==="super"?`<div class="confirm"><span>Move to cycle ${next} and clear inventory?</span><button class="cta danger sm" data-act="super">Yes, Super Rebirth</button><button class="cta quiet sm" data-act="cancel">Cancel</button></div>`:`<div class="row"><button class="cta ${done.size>=MAX?"":"quiet"} sm" data-act="askSuper">Super Rebirth to cycle ${next}</button></div>`}</div>`;
   }
   return h;
