@@ -827,6 +827,11 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
                 <select id="s-screen" class="sel"></select>
               </div>
               <p class="note">Auto follows the monitor Fortnite is on. Pick one if you play on a second screen and the overlay or scans end up on the wrong one.</p>
+              <div class="field">
+                <label for="s-capture">How to take screenshots</label>
+                <select id="s-capture" class="sel"><option value="auto">Auto (switch to backup if the screen comes back black)</option><option value="gdi">Normal</option><option value="dxgi">Backup (DXGI, like OBS)</option></select>
+              </div>
+              <p class="note" id="s-capture-v"></p>
             </div>
             <div class="card">
               <h3>Droid pictures</h3>
@@ -2324,12 +2329,14 @@ $("go").addEventListener("click",async()=>{
 /* ---------- sidebar footer ---------- */
 let monKeys="";
 $("s-screen").addEventListener("change",e=>setting("monitor",e.target.value,"s-screen"));
+$("s-capture").addEventListener("change",e=>setting("capture_method",e.target.value,"s-capture"));
 $("sb-hide").addEventListener("change",async e=>{touched["sb-hide"]=Date.now();const h=e.target.checked;await setting("overlay",!h);await setting("discreet",h)});
 function renderFoot(){
   const s=S.settings,keys=JSON.stringify(s.monitors);
   if(keys!==monKeys){monKeys=keys;
     $("s-screen").innerHTML=`<option value="auto">Auto (Fortnite's screen)</option>`+s.monitors.map(m=>`<option value="${esc2(m.id)}">${esc2(m.label)}</option>`).join("")}
-  val("s-screen",s.monitor); chk("sb-hide",!s.overlay&&s.discreet);
+  val("s-screen",s.monitor);val("s-capture",s.capture_method||"auto");
+  txt("s-capture-v",`Using: ${s.capture_using||"Normal"}.${s.capture_err?` Backup problem: ${s.capture_err}`:""} If fishing or the debug picture shows a black screen, pick Backup.`); chk("sb-hide",!s.overlay&&s.discreet);
 }
 
 /* ---------- fishing ---------- */

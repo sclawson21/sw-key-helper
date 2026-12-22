@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.12.8"
+VERSION = "1.12.9"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -199,6 +199,7 @@ DEFAULTS = {
     "panel_height": 360,
     "show_rebirth": True,
     "hide_outside_game": True,  # hide the overlay while another window is in front
+    "capture_method": "auto",   # auto | gdi | dxgi - how screenshots are taken (see _SafeMSS)
     "overlay_in_capture": False,  # let Parsec / OBS / Discord see the overlay (normally kept out of screenshots)
     # --- Blueprint timers (under the NEXT MISSION box, only in the last few minutes) ---
     "timers_on": True,
@@ -306,6 +307,143 @@ def find_tesseract():
 
 find_tesseract()
 pydirectinput.PAUSE = 0  # we handle our own timing
+
+
+# ---------- screen capture with a backup ----------
+# The normal capture (GDI, through mss) comes back pure black on some PCs: Fortnite in
+# exclusive fullscreen, HDR, some laptop GPUs, or when Windows hands the screen to Parsec /
+# remote desktop. The backup is DXGI Desktop Duplication (dxcam) - the way OBS and Parsec
+# capture - and it's used for every screenshot once the normal one comes back black.
+_real_mss = mss.mss
+_cap = {"mode": None, "black": 0, "cams": {}, "last": {}, "err": "", "lock": threading.Lock(),
+        "dx": None, "tried": False}
+
+
+def _dx_cameras():
+    """One dxcam camera per screen, with that screen's desktop position."""
+    if _cap["tried"]:
+        return _cap["cams"]
+    _cap["tried"] = True
+    try:
+        import dxcam
+        for dev in range(4):
+            got = 0
+            for out in range(6):
+                try:
+                    cam = dxcam.create(device_idx=dev, output_idx=out, output_color="BGRA")
+                except Exception:
+                    break                       # no more screens on this graphics card
+                if cam is None:
+                    continue
+                d = cam._output.desc.DesktopCoordinates
+                _cap["cams"][(d.left, d.top, d.right, d.bottom)] = cam
+                got += 1
+            if not got and dev:
+                break                           # no more graphics cards
+        if not _cap["cams"]:
+            _cap["err"] = "no screens found"
+    except Exception as e:
+        _cap["err"] = str(e)[:120]
+    return _cap["cams"]
+
+
+def _dx_grab(mon):
+    """BGRA numpy picture of mon (absolute screen pixels), or None."""
+    with _cap["lock"]:
+        cams = _dx_cameras()
+    l, t, w, h = int(mon["left"]), int(mon["top"]), int(mon["width"]), int(mon["height"])
+    for (L, T, R, B), cam in cams.items():
+        if L <= l and T <= t and l + w <= R and t + h <= B:
+            with _cap["lock"]:
+                frame = None
+                for _ in range(3):
+                    try:
+                        frame = cam.grab()
+                    except Exception as e:
+                        _cap["err"] = str(e)[:120]
+                        frame = None
+                    if frame is not None:
+                        _cap["last"][(L, T)] = frame
+                        break
+                    if (L, T) in _cap["last"]:      # no new frame = screen hasn't changed
+                        frame = _cap["last"][(L, T)]
+                        break
+                    time.sleep(0.02)
+            if frame is None:
+                return None
+            x, y = l - L, t - T
+            return np.ascontiguousarray(frame[y:y + h, x:x + w])
+    return None
+
+
+def _all_black(arr):
+    a = arr.reshape(-1)
+    return a.size > 0 and int(a[::997].max()) < 8
+
+
+class _Shot:
+    """Looks enough like an mss screenshot for np.array(...) and .size."""
+    def __init__(self, arr):
+        self._a = arr
+
+    def __array__(self, dtype=None, copy=None):
+        return self._a if dtype is None else self._a.astype(dtype)
+
+    @property
+    def size(self):
+        return (self._a.shape[1], self._a.shape[0])
+
+    @property
+    def width(self):
+        return self._a.shape[1]
+
+    @property
+    def height(self):
+        return self._a.shape[0]
+
+
+class _SafeMSS:
+    def __init__(self, *a, **k):
+        self._s = _real_mss(*a, **k)
+
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        try:
+            self._s.close()
+        except Exception:
+            pass
+
+    def grab(self, mon):
+        want = cfg.get("capture_method", "auto") if "cfg" in globals() else "auto"
+        if want == "dxgi" or (want == "auto" and _cap["mode"] == "dxgi"):
+            arr = _dx_grab(mon)
+            if arr is not None:
+                return _Shot(arr)
+        shot = self._s.grab(mon)
+        if want == "auto" and _cap["mode"] is None and sys.platform == "win32":
+            if _all_black(np.frombuffer(shot.bgra, np.uint8)):
+                _cap["black"] += 1
+                if _cap["black"] >= 3:          # 3 black screenshots in a row: try the backup
+                    arr = _dx_grab(mon)
+                    if arr is not None and not _all_black(arr):
+                        _cap["mode"] = "dxgi"
+                        print("Screen capture: the normal method gives a black screen - switched to DXGI.")
+                        return _Shot(arr)
+                    _cap["black"] = 0
+            else:
+                _cap["black"] = 0
+        return shot
+
+
+mss.mss = _SafeMSS
 
 with mss.mss() as _s:
     MONITORS = [dict(m) for m in _s.monitors[1:]]   # every screen; [0] is the main one
@@ -980,6 +1118,8 @@ def save_screen_debug():
         with mss.mss() as sct:
             img = grab_screen(sct)
         notes = []
+        notes.append(f"capture: {cfg.get('capture_method', 'auto')} / using {_cap['mode'] or 'normal'}"
+                     + (f" / backup error: {_cap['err']}" if _cap["err"] else ""))
         try:
             m = find_menu(img)
             notes.append(f"menu: {m[0]} button '{m[1]['text']}' at {m[1]['cx']},{m[1]['cy']}" if m
@@ -5136,6 +5276,10 @@ def panel_state():
         },
         "settings": {
             "monitor": str(cfg.get("monitor", "auto")),
+            "capture_method": cfg.get("capture_method", "auto"),
+            "capture_using": ("DXGI (backup)" if cfg.get("capture_method") == "dxgi" or _cap["mode"] == "dxgi"
+                              else "Normal"),
+            "capture_err": _cap["err"],
             "monitors": [{"id": str(i), "label": f"Screen {i} – {m['width']}×{m['height']}"
                           + (" (main)" if i == 1 else "")} for i, m in enumerate(MONITORS, 1)],
             "overlay": cfg["overlay"], "hide_when_paused": cfg["hide_when_paused"],
@@ -5220,6 +5364,11 @@ def panel_set(key, value):
         if value not in KYBER_NAMES:
             return "bad value"
         cfg["kyber_default"] = value
+    elif key == "capture_method":
+        if value not in ("auto", "gdi", "dxgi"):
+            return "bad value"
+        cfg["capture_method"] = value
+        _cap["mode"], _cap["black"] = None, 0
     elif key == "monitor":
         value = str(value)
         if value != "auto" and not (value.isdigit() and 1 <= int(value) <= len(MONITORS)):
