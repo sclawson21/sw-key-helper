@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.12.9"
+VERSION = "1.13.1"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -179,7 +179,7 @@ DEFAULTS = {
     "interact_key": "f",        # Fortnite's Interact key (Settings): traits, Potion Grab, fishing
     # --- Inventory (LMS Droid Tycoon website) ---
     "inventory_player": "",     # which website player F9/F10 update (pick it in the tray menu)
-    "kyber_default": "n",       # Kyber colour for added droids: n=Not Activated, g, b, p, y
+    "kyber_default": "n",       # Kyber colour for added droids: n=Not Activated, g, b, p, y, r
     "inv_add_key": "f9",        # (older setting - the "hotkeys" list below is used now)
     "inv_remove_key": "f10",
     # --- Hotkeys (change them in the app window: Hotkeys tab) ---
@@ -2461,14 +2461,14 @@ def _contrast_text(word):
 
 
 def _kyber_colour(line):
-    """Activated Kyber shows 'KYBER' in its colour: g / b / p, or n (white = not activated)."""
+    """Activated Kyber shows 'KYBER' in its colour: g / b / p / y / r, or n (white = not activated)."""
     word0 = _variant_word(line)
     on_card = np.median(cv2.cvtColor(word0, cv2.COLOR_BGR2HSV)[:, :, 2]) < 60
     c = {} if on_card else _word_colours(line)    # droid screen: background-free shares
     if c:
-        top = max(("yellow", "green", "blue", "purple"), key=lambda k: c[k])
+        top = max(("red", "yellow", "green", "blue", "purple"), key=lambda k: c[k])
         if c[top] >= 0.30:
-            return {"yellow": "y", "green": "g", "blue": "b", "purple": "p"}[top]
+            return {"red": "r", "yellow": "y", "green": "g", "blue": "b", "purple": "p"}[top]
     word = _variant_word(line)
     hsv = cv2.cvtColor(word, cv2.COLOR_BGR2HSV)
     if np.median(hsv[:, :, 2]) < 60:              # blueprint card: text on a black bar
@@ -2481,6 +2481,8 @@ def _kyber_colour(line):
     sat, hue = np.median(px[:, 1]), np.median(px[:, 0])
     if sat < 60:
         return "n"
+    if hue <= 8 or hue >= 170:
+        return "r"
     if 14 <= hue < 36:
         return "y"
     if 36 <= hue <= 88:
@@ -2682,8 +2684,8 @@ def read_held_card(bgr):
 VARIANT_KEY = {"DEFAULT": "0", "GOLD": "1", "DIAMOND": "2", "RAINBOW": "3",
                "BESKAR": "4", "GALACTIC": "5", "STELLAR": "6",
                "SCOURGE": "8"}            # same keys as the website (Kyber = "7n"/"7g"/...)
-KYBER_KEYS = ["7n", "7g", "7b", "7p", "7y"]
-KYBER_NAMES = {"n": "Not Activated", "g": "Green", "b": "Blue", "p": "Purple", "y": "Yellow"}
+KYBER_KEYS = ["7n", "7g", "7b", "7p", "7y", "7r"]
+KYBER_NAMES = {"n": "Not Activated", "g": "Green", "b": "Blue", "p": "Purple", "y": "Yellow", "r": "Red"}
 _players = {"list": []}
 
 
@@ -4240,12 +4242,12 @@ REBIRTH_CYCLES = [
 ]
 REBIRTH_CREDITS = ["10K", "150K", "975K", "2.95M", "5.35M", "9.85M", "14.5M", "36M", "89M", "220M", "550M", "1.36B", "3.40B", "8.45B", "21B", "52B", "130B", "325B", "810B", "2T", "3T", "4.5T", "6T", "9T", "13.5T", "21T", "32T", "45T", "68T", "100T", "150T", "230T", "345T", "520T", "778T", "1.19Qa", "2.5Qa", "4.5Qa", "8Qa", "15Qa", "25Qa", "42Qa", "70Qa", "115Qa", "190Qa", "310Qa", "500Qa", "800Qa", "1.3Qi", "2.1Qi"]
 TIER_LETTERS = {"b": 0, "g": 1, "d": 2, "r": 3, "s": 4, "x": 5, "t": 6, "k": 7,
-                "kb": 7, "kp": 7, "ky": 7}
+                "kb": 7, "kp": 7, "ky": 7, "kr": 7}
 # From rebirth 41 Kyber needs a colour: k = any activated, kb = Blue+, kp = Purple+, ky = Yellow
-KYBER_REQ = {"k": "g", "kb": "b", "kp": "p", "ky": "y"}
-KYBER_RANK = {"n": 0, "g": 1, "b": 2, "p": 3, "y": 4}
-KYBER_REQ_NAME = {"b": "Kyber Blue+", "p": "Kyber Purple+", "y": "Kyber Yellow"}
-REBIRTH_MAX = 50
+KYBER_REQ = {"k": "g", "kb": "b", "kp": "p", "ky": "y", "kr": "r"}
+KYBER_RANK = {"n": 0, "g": 1, "b": 2, "p": 3, "y": 4, "r": 5}
+KYBER_REQ_NAME = {"b": "Kyber Blue+", "p": "Kyber Purple+", "y": "Kyber Yellow+", "r": "Kyber Red"}
+REBIRTH_MAX = 55
 TIER_NAMES = ["Basic", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic", "Stellar", "Kyber", "Scourge"]
 _rb = {"info": None, "t": 0.0, "ver": None, "player": None, "error": ""}
 
@@ -4270,7 +4272,11 @@ def next_rebirth(fields):
         return out
     inv = fields.get("inv") or {}
     needs = []
-    for part in REBIRTH_CYCLES[cycle - 1].split("|")[level - 1].split(","):
+    rows = REBIRTH_CYCLES[cycle - 1].split("|")
+    if level > len(rows) or not rows[level - 1].strip():   # 51-55: droid list not published yet
+        out.update(credits=(REBIRTH_CREDITS + ["?"] * REBIRTH_MAX)[level - 1], needs=[], unknown=True)
+        return out
+    for part in rows[level - 1].split(","):
         name, letter = part.rsplit(" ", 1)
         tier = TIER_LETTERS[letter]
         colour = KYBER_REQ.get(letter)
@@ -4283,7 +4289,7 @@ def next_rebirth(fields):
         best = max((_inv_tier(k) for k, c in (inv.get(name) or {}).items() if c > 0), default=-1)
         needs.append({"name": name, "tier": tier, "ok": have > 0, "best": best,
                       "label": KYBER_REQ_NAME.get(colour, TIER_NAMES[tier])})
-    out.update(credits=REBIRTH_CREDITS[level - 1], needs=needs)
+    out.update(credits=(REBIRTH_CREDITS + ["?"] * REBIRTH_MAX)[level - 1], needs=needs)
     return out
 
 
@@ -4325,6 +4331,8 @@ def rebirth_lines():
             return [(f"Goal reached: rebirths 1\u2013{g} done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
         return [(f"All {REBIRTH_MAX} rebirths done (cycle {info['cycle']}){who} \u2013 time to Super Rebirth!", GREEN)]
     lines = [(f"NEXT: REBIRTH {info['level']} \u00b7 {info['credits']} credits{who}", FG)]
+    if info.get("unknown"):
+        lines.append(("Droids for this rebirth aren't in the app yet - check the Rebirth station", DIM))
     for n in info["needs"]:
         if n["ok"]:
             lines.append((f"\u2714 {n['name']} \u2013 {n.get('label') or TIER_NAMES[n['tier']]}", GREEN))
@@ -4876,6 +4884,7 @@ def install_update(exe, new_path, latest):
         with open(bat, "w") as f:
             f.write(f"""@echo off
 rem Droid Tycoon Helper updater - waits for the app to close, swaps in the new version
+set DTH_RESTART=1
 :wait
 tasklist /FI "PID eq {os.getpid()}" | find "{os.getpid()}" >nul && (timeout /t 1 >nul & goto wait)
 set n=0
@@ -5448,6 +5457,10 @@ def panel_set(key, value):
 
 
 def panel_action(name, data):
+    if name == "show_window":                    # a second copy was started - show this one
+        threading.Thread(target=open_app_window, daemon=True).start()
+        notify("Droid Tycoon Helper is already running", 4)
+        return ""
     if name == "start":
         return panel_start(data.get("mode", state["mode"]))
     if name == "stop":
@@ -5625,7 +5638,7 @@ _pics = {"index": None, "status": "", "loading": False}
 _VARIANT_WORDS = {"default": "0", "base": "0", "basic": "0", "normal": "0", "regular": "0",
                   "gold": "1", "golden": "1", "diamond": "2", "rainbow": "3", "beskar": "4",
                   "galactic": "5", "stellar": "6", "kyber": "7", "scourge": "8"}
-_KYBER_WORDS = {"green": "g", "blue": "b", "purple": "p", "yellow": "y", "inactive": "n", "unactivated": "n",
+_KYBER_WORDS = {"green": "g", "blue": "b", "purple": "p", "yellow": "y", "red": "r", "inactive": "n", "unactivated": "n",
                 "activated": "", "not": "n"}
 # other spellings the wiki may use -> the app's droid name
 PIC_ALIASES = {"GNK": "Gonk", "GNK Droid": "Gonk", "GNK Power Droid": "Gonk", "Power Droid": "Gonk",
@@ -5675,7 +5688,7 @@ def match_picture(title, names):
                 var = "7"
             key = var or "0"
             if key == "7":
-                key = "7" + (kyc if kyc in ("g", "b", "p", "y", "n") else "")
+                key = "7" + (kyc if kyc in ("g", "b", "p", "y", "r", "n") else "")
             elif kyc:                                  # colour words on a non-Kyber
                 continue
             score = (n, -len(rest))                    # longer name match, fewer extras
@@ -6038,7 +6051,7 @@ def picture_file(name, key):
     if key.startswith("7") and len(key) == 2:
         tries += ["7", "7n", "7g"]                   # any Kyber picture beats none
     elif key == "7":
-        tries += ["7n", "7g", "7b", "7p", "7y"]
+        tries += ["7n", "7g", "7b", "7p", "7y", "7r"]
     if "0" not in tries:
         tries.append("0")                            # no picture of that variant: use Default
     url = None
@@ -6371,10 +6384,78 @@ def set_app_id():
             pass
 
 
+# ---------- only one copy at a time ----------
+_instance = {"mutex": None}
+INSTANCE_FILE = os.path.join(BASE_DIR, "instance.json")
+
+
+def claim_single_instance():
+    """True if no other copy of the app is running. A copy started by an update (or by
+    the old-name launcher) waits for the old one to finish closing first."""
+    if sys.platform != "win32":
+        return True
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype = ctypes.c_void_p
+    k.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    end = time.time() + (30 if os.environ.pop("DTH_RESTART", "") else 0)
+    while True:
+        h = k.CreateMutexW(None, False, "Local\\LMS.DroidTycoonHelper.main")
+        if h and ctypes.get_last_error() != 183:      # 183 = ERROR_ALREADY_EXISTS
+            _instance["mutex"] = h                    # held until this copy exits
+            return True
+        if h:
+            k.CloseHandle(h)
+        if time.time() >= end:
+            return False
+        time.sleep(0.5)
+
+
+def write_instance_file():
+    try:
+        with open(INSTANCE_FILE, "w") as f:
+            json.dump({"pid": os.getpid(), "port": _panel["port"], "token": _panel["token"]}, f)
+    except OSError:
+        pass
+
+
+def show_running_copy():
+    """Another copy is already running: bring its window up instead of starting twice."""
+    import urllib.request
+    try:
+        with open(INSTANCE_FILE) as f:
+            info = json.load(f)
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{int(info['port'])}/api/action",
+            data=json.dumps({"action": "show_window"}).encode(),
+            headers={"Content-Type": "application/json", "X-Token": str(info["token"])})
+        urllib.request.urlopen(req, timeout=3).read()
+        return
+    except Exception as e:
+        print("Couldn't reach the running copy:", e)
+    try:
+        u = ctypes.windll.user32
+        hwnd = u.FindWindowW(None, APP_WINDOW_TITLE)
+        if hwnd:
+            if u.IsIconic(hwnd):
+                u.ShowWindow(hwnd, 9)
+            u.SetForegroundWindow(hwnd)
+            return
+        u.MessageBoxW(None, "Droid Tycoon Helper is already running.\n\n"
+                      "Look for its icon in the system tray (by the clock).",
+                      "Droid Tycoon Helper", 0x40)
+    except Exception:
+        pass
+
+
 def main():
     print(__doc__)
     print("Version", VERSION, "\u00b7 certificates:", CERT_SOURCE)
     if move_to_new_name():
+        return
+    if not claim_single_instance():
+        print("Already running - showing the open copy instead.")
+        show_running_copy()
         return
     set_app_id()
     if getattr(sys, "frozen", False):
@@ -6407,6 +6488,7 @@ def main():
     threading.Thread(target=scanner, daemon=True).start()
     try:
         start_panel_server()
+        write_instance_file()
         if cfg["open_window_on_start"]:
             open_app_window()
     except Exception as e:
@@ -6441,6 +6523,7 @@ def restart_new_version():
             if k.startswith("_PYI") or k in ("_MEIPASS2", "TESSDATA_PREFIX"):
                 del os.environ[k]
         os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        os.environ["DTH_RESTART"] = "1"           # the new copy waits for this one to close
         try:
             subprocess.Popen([state["restart_path"]], cwd=BASE_DIR, env=dict(os.environ))
         except OSError:

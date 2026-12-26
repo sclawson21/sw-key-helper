@@ -281,6 +281,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
 .wsite .t7.k-b{background:#3b82f6;color:#fff}
 .wsite .t7.k-p{background:#8b5cf6;color:#fff}
 .wsite .t7.k-y{background:#eab308;color:#1a1a1a}
+.wsite .t7.k-r{background:#dc2626;color:#fff}
 .wsite .t7.k-n{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px #1fbf9a}
 .wsite .rar{display:inline-block;border-radius:4px;padding:1px 6px;font-size:.68rem;font-weight:700;border:1px solid currentColor;white-space:nowrap}
 .wsite .r-Common{color:var(--muted)}
@@ -744,7 +745,7 @@ kbd{font-family:var(--mono);font-size:.78rem;background:var(--panel-2);border:1p
             <div class="card">
               <h3>Options</h3>
               <div class="field"><span class="lbl">Kyber colour for added Kyber droids</span>
-                <div class="seg" id="i-kyber"><button type="button" data-v="n">Not activated</button><button type="button" data-v="g">Green</button><button type="button" data-v="b">Blue</button><button type="button" data-v="p">Purple</button><button type="button" data-v="y">Yellow</button></div>
+                <div class="seg" id="i-kyber"><button type="button" data-v="n">Not activated</button><button type="button" data-v="g">Green</button><button type="button" data-v="b">Blue</button><button type="button" data-v="p">Purple</button><button type="button" data-v="y">Yellow</button><button type="button" data-v="r">Red</button></div>
               </div>
             </div>
           </div>
@@ -858,7 +859,7 @@ const SCOURGE=8, HIVE=0.1045;
 const TL={b:0,g:1,d:2,r:3,s:4,x:5,t:6,k:7};
 const RARITIES=["Common","Rare","Epic","Legendary","Mythic","Iconic"];
 const TYPES=["Worker","Astromech","Battle","Protocol"];
-const CREDITS=["10K","150K","975K","2.95M","5.35M","9.85M","14.5M","36M","89M","220M","550M","1.36B","3.40B","8.45B","21B","52B","130B","325B","810B","2T","3T","4.5T","6T","9T","13.5T","21T","32T","45T","68T","100T","150T","230T","345T","520T","778T","1.19Qa","2.5Qa","4.5Qa","8Qa","15Qa","25Qa","42Qa","70Qa","115Qa","190Qa","310Qa","500Qa","800Qa","1.3Qi","2.1Qi"];
+const CREDITS=["10K","150K","975K","2.95M","5.35M","9.85M","14.5M","36M","89M","220M","550M","1.36B","3.40B","8.45B","21B","52B","130B","325B","810B","2T","3T","4.5T","6T","9T","13.5T","21T","32T","45T","68T","100T","150T","230T","345T","520T","778T","1.19Qa","2.5Qa","4.5Qa","8Qa","15Qa","25Qa","42Qa","70Qa","115Qa","190Qa","310Qa","500Qa","800Qa","1.3Qi","2.1Qi","?","?","?","?","?"];
 // name|type(W/A/B/P)|fusion?(*)   grouped by rarity
 const DROID_RAW={
 Common:"ION Probe W*,Quad Sentry A*,LFT-3R B*,Gonk W,Mouse W,Pit W,R8 A,CB A,R3 A,R5 A,Imperial Probe B,B1 Battle B,ID10 B,DRK-1 Probe B",
@@ -913,17 +914,19 @@ const RAW=[
 
 // Kyber colour minimums from rebirth 41 (v1.42): k = any activated Kyber, kb = Blue or better,
 // kp = Purple or better, ky = Yellow.
-const KREQ={k:"g",kb:"b",kp:"p",ky:"y"}, KRANK={n:0,g:1,b:2,p:3,y:4};
+const KREQ={k:"g",kb:"b",kp:"p",ky:"y",kr:"r"}, KRANK={n:0,g:1,b:2,p:3,y:4,r:5};
 const CYCLES=RAW.map(s=>s.split("|").map(row=>row.split(",").map(x=>{const i=x.lastIndexOf(" "),c=x.slice(i+1);return KREQ[c]?{d:x.slice(0,i),t:7,kc:KREQ[c]}:{d:x.slice(0,i),t:TL[c]}})));
-const MAX=50;
+const MAX=55;
+// Rebirths 51-55 (Red Kyber update): the droid lists aren't published yet - empty rows until they are.
+CYCLES.forEach(c=>{while(c.length<MAX)c.push([])});
 // Highest tier each droid is needed at across a whole cycle, and how many levels use it.
 // Goal level: the player can stop planning at a rebirth below the max (e.g. 40 of 50).
 const goalOf=p=>Math.min(MAX,Math.max(1,parseInt(p&&p.goal)||MAX));
 const cycR=p=>CYCLES[p.cycle-1].slice(0,goalOf(p));
 const MAXNEED=CYCLES.map(R=>{const m={};R.forEach((row,i)=>row.forEach(r=>{const e=m[r.d]||(m[r.d]={t:-1,lvl:0,n:0,last:0});e.n++;e.last=i+1;if(r.t>=e.t){e.t=r.t;e.lvl=i+1}}));return m});
 // Rewards. SRB_PAY: Nova Crystals if you Super Rebirth at that level; its permanent boosts are +2% credits and +10% XP per crystal of payout (e.g. R12: 11 → +22% credits, +110% XP).
-const SRB_PAY={12:11,13:16,14:22,15:29,16:37,17:46,18:56,19:67,20:79,21:92,22:106,23:121,24:137,25:154,26:172,27:191,28:211,29:232,30:254,31:277,32:301,33:326,34:352,35:379,36:407,37:436,38:466,39:497,40:529,41:562,42:596,43:631,44:667,45:704,46:742,47:781,48:821,49:862,50:904};
-const SRB_EST=new Set([36,37,38,39,41,42,43,44,45,46,47,48,49,50]); // 41-50: payout itself is estimated (+1 more each level, like R36-40) // boosts for these levels are calculated from the payout, not published
+const SRB_PAY={12:11,13:16,14:22,15:29,16:37,17:46,18:56,19:67,20:79,21:92,22:106,23:121,24:137,25:154,26:172,27:191,28:211,29:232,30:254,31:277,32:301,33:326,34:352,35:379,36:407,37:436,38:466,39:497,40:529,41:562,42:596,43:631,44:667,45:704,46:742,47:781,48:821,49:862,50:904,51:947,52:991,53:1036,54:1082,55:1129};
+const SRB_EST=new Set([36,37,38,39,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55]); // 41-50: payout itself is estimated (+1 more each level, like R36-40) // boosts for these levels are calculated from the payout, not published
 // Nova Crystals paid by the regular rebirth that reaches this level (from R20). R36–40 not published yet.
 // Regular rebirth rewards (wiki table). Fields: credits|credit multiplier|XP multiplier|offline earnings|base upgrade|nova crystals|other unlocks (; separated)
 const REW_RAW=`2K|+45%||||0|Daily Quest;Main Workers Area gains walls;Force Push, Amban Sniper Rifle, Wookiee Bowcaster (weapon rack)
@@ -975,7 +978,12 @@ const REW_RAW=`2K|+45%||||0|Daily Quest;Main Workers Area gains walls;Force Push
 ||||||
 ||||||
 ||||||
-||||||Base Paint (first time)`;
+||||||Base Paint (first time)
+||||||
+||||||
+||||||
+||||||
+||||||Kyber Red Paint`;
 const REW=REW_RAW.split("\n").map(l=>{const [cr,cm,xm,off,base,nc,other]=l.split("|");return{cr,cm,xm,off,base,nc:+nc,other:other?other.split(";"):[]}});
 
 const pct=n=>"+"+Math.round(n*100)+"%";
@@ -1032,11 +1040,11 @@ let db=null, uid=null;
 const dirty=new Set(), timers={}, chains={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tierTag=t=>`<span class="tier t${t}">${TIERS[t]}</span>`;
-const KREQ_NAME={b:"Kyber Blue+",p:"Kyber Purple+",y:"Kyber Yellow"};
+const KREQ_NAME={b:"Kyber Blue+",p:"Kyber Purple+",y:"Kyber Yellow+",r:"Kyber Red"};
 const reqName=r=>r.t===7&&KREQ_NAME[r.kc]?KREQ_NAME[r.kc]:TIERS[r.t];
 const reqTag=r=>r.t===7&&KREQ_NAME[r.kc]?`<span class="tier t7 k-${r.kc}">${KREQ_NAME[r.kc]}</span>`:tierTag(r.t);
-// inventory variant keys: "0".."6" = Basic..Stellar; Kyber is "7g" / "7b" / "7p" / "7y" / "7n" (green, blue, purple, yellow, not activated). Any Kyber color counts as Kyber.
-const KCOL={n:"Not Activated",g:"Green",b:"Blue",p:"Purple",y:"Yellow"};
+// inventory variant keys: "0".."6" = Basic..Stellar; Kyber is "7g" / "7b" / "7p" / "7y" / "7r" / "7n" (green, blue, purple, yellow, red, not activated). Any Kyber color counts as Kyber.
+const KCOL={n:"Not Activated",g:"Green",b:"Blue",p:"Purple",y:"Yellow",r:"Red"};
 const vt=k=>parseInt(k,10);
 const keyName=k=>vt(k)===7&&KCOL[k[1]]?(k[1]==="n"?"Kyber (Not Activated)":`Kyber ${KCOL[k[1]]}`):TIERS[vt(k)];
 const keyTag=k=>`<span class="tier t${vt(k)}${vt(k)===7&&k[1]?" k-"+k[1]:""}">${keyName(k)}</span>`;
@@ -1503,7 +1511,9 @@ function novaInput(e){
 // ---------- Kyber Crystals to activate the Kyber droids this cycle needs ----------
 // Activation (and each reroll) costs by rarity; colour odds since v1.41: Green 40%, Blue 30%, Purple 20%, Yellow 10%.
 const KYB_COST={Common:1,Rare:2,Epic:4,Legendary:7,Mythic:10};
-const KYB_ROLLS={g:1,b:1/0.6,p:1/0.3,y:(1-Math.pow(0.9,15))/0.1}; // average rolls for that colour or better (Yellow guaranteed by roll 15)
+// Odds since the Red Kyber update: Green 35%, Blue 30%, Purple 20%, Yellow 10%, Red 5%.
+// Average rolls for that colour or better; Yellow+ assumed guaranteed by roll 15, Red by roll 15 (14 misses, then Red).
+const KYB_ROLLS={g:1,b:1/0.65,p:1/0.35,y:(1-Math.pow(0.85,15))/0.15,r:(1-Math.pow(0.95,15))/0.05};
 function kyberNeed(p){
   const need={},left={},done=doneSet(p);
   cycR(p).forEach((row,i)=>row.forEach(r=>{if(r.t===7){const k=r.kc||"g";
@@ -1525,7 +1535,7 @@ function kyberNeed(p){
 }
 function kyberNeedHtml(p){
   const k=kyberNeed(p);if(!k.count)return"";
-  const parts=[["g","any colour"],["b","Blue+"],["p","Purple+"],["y","Yellow"]].filter(([c])=>k.colours[c]).map(([c,l])=>`${k.colours[c]} ${l}`).join(" · ");
+  const parts=[["g","any colour"],["b","Blue+"],["p","Purple+"],["y","Yellow+"],["r","Red"]].filter(([c])=>k.colours[c]).map(([c,l])=>`${k.colours[c]} ${l}`).join(" · ");
   return `<div class="kyb-need"><span><span class="eyebrow">Kyber Crystals${goalOf(p)<MAX?` to R${goalOf(p)}`:""}</span>
     <strong class="mono">${k.leftMin.toLocaleString()}</strong> still needed${k.leftAvg>k.leftMin?` <span class="fx">(about ${k.leftAvg.toLocaleString()} on average with rerolls for colours)</span>`:""}</span>
     <span class="fx">${k.todo?`${k.todo} Kyber droid${k.todo>1?"s":""} still to activate for the rebirths left`:"Every Kyber droid you still need is activated"}  · whole cycle (${k.count} droids: ${parts}): ${k.min.toLocaleString()} minimum, ~${k.avg.toLocaleString()} average</span></div>`;
@@ -1576,11 +1586,12 @@ function renderReb(p,done){
   h+=`<div class="list">`;
   R.forEach((row,i)=>{
     const L=i+1, isDone=done.has(L); if(isDone&&hideDone) return;
-    const all=row.every(r=>met(p,r));
+    const all=row.length>0&&row.every(r=>met(p,r));
     h+=`<div class="lvl ${isDone?"done":""} ${L===curL?"cur":""}"><div class="lvl-h"><span class="n">Rebirth ${L}</span><span class="mono">${CREDITS[i]} credits</span></div>
+      ${row.length?"":`<p class="note">The droids for this rebirth aren't published yet – check the Rebirth station in game. They need Kyber droids, several of them Red.</p>`}
       ${row.map(r=>{const ok=met(p,r),b=best(p,r.d);const d=D[r.d];return`<div class="need"><span class="mark ${ok?"ok":""}">${ok?"✓":""}</span>${dimg(r.d,r.t===7?"7"+(r.kc&&r.kc!=="g"?r.kc:""):String(r.t),"sm")}<span class="dn">${esc(r.d)}${laterUses(p,r.d,L)}<span class="sub">${d?d.type:""}${b>=0&&!ok?` · you have ${keyName(bestKey(p,r.d))}`:""}</span></span><span class="tags">${reqTag(r)}${rarTag(r.d)}</span></div>`}).join("")}
       ${rewardStrip(p,L)}
-      <div class="row spread"><span class="note">${isDone?"Completed":all?"Ready to rebirth":row.filter(r=>!met(p,r)).length+" droid(s) missing"}</span>
+      <div class="row spread"><span class="note">${isDone?"Completed":!row.length?"Requirements unknown":all?"Ready to rebirth":row.filter(r=>!met(p,r)).length+" droid(s) missing"}</span>
       <button class="cta sm ${isDone?"quiet":all?"good":"quiet"}" data-act="lvl" data-l="${L}">${isDone?"Undo":"Mark complete"}</button></div></div>`;
   });
   if(R.every((_,i)=>done.has(i+1))) h+=`<p class="note empty">${goalOf(p)<MAX?`Goal reached: all rebirths up to ${goalOf(p)} done in cycle ${p.cycle}.`:`All ${MAX} rebirths done in cycle ${p.cycle}.`}</p>`;
@@ -1636,7 +1647,7 @@ function droidListTable(p,done){
 function rewardStrip(p,L){
   const r=REW[L-1], s=srb(L), v=x=>x||"—";
   const stats=[["Credit multiplier",r.cm],["XP multiplier",r.xm],["Offline earnings",r.off],["Base upgrade",r.base],["Credits",r.cr]].filter(x=>x[1]).map(([k,x])=>`<span><span class="fx">${k}:</span> <strong>${esc(x)}</strong></span>`).join("");
-  const left=`<div><span class="k">Rebirth rewards</span><span class="rw">${r.nc?`<span><span class="nc">${r.nc} Nova Crystals</span></span>`:""}${stats}</span>${r.other.length?`<span class="fx">${r.other.map(esc).join(" · ")}</span>`:""}${L>40?`<span class="fx">Rewards for rebirths 41–50 aren’t published yet.</span>`:""}</div>`;
+  const left=`<div><span class="k">Rebirth rewards</span><span class="rw">${r.nc?`<span><span class="nc">${r.nc} Nova Crystals</span></span>`:""}${stats}</span>${r.other.length?`<span class="fx">${r.other.map(esc).join(" · ")}</span>`:""}${L>40?`<span class="fx">Rewards for rebirths 41–${MAX} aren’t published yet.</span>`:""}</div>`;
   const right=s?`<div class="srb"><span class="k">Super Rebirth here</span><span class="rw"><span><span class="nc">${s.pay} Nova Crystals</span></span><span><span class="fx">Credits:</span> <strong>${"+"+modTxt(s.credit)}</strong></span><span><span class="fx">XP:</span> <strong>${"+"+modTxt(s.xp)}</strong>${s.est?"*":""}</span></span><span class="fx">${s.run} crystals total for the run, counting rebirth rewards${s.est?" · *boosts calculated, not published":""}</span></div>`:"";
   return `<div class="rew">${left}${right}</div>`;
 }
@@ -1651,7 +1662,7 @@ function rewardsTable(p,done,curL){
       <td>${r.nc?`<span class="nc">${r.nc}</span>`:dash}</td>
       ${s?`<td class="s"><span class="nc">${s.pay}</span></td><td class="s">${"+"+modTxt(s.credit)}${s.est?"*":""}</td><td class="s">${"+"+modTxt(s.xp)}${s.est?"*":""}</td><td class="s">${s.run}</td>`:`<td class="s" colspan="4" style="text-align:center;color:var(--muted)">${L===1?"Unlocks at R12":""}</td>`}</tr>`;
   }
-  return h+`</tbody></table></div><p class="note">Rebirth rewards are from the Droid Tycoon wiki; weapon racks, base changes and crit bonuses are on each level card. Super Rebirth credit and XP are permanent boosts. “Run total” adds crystals from every rebirth up to that level plus the Super Rebirth payout. * calculated from the payout; not published for R36–39; R41–50 payouts are estimates (rewards for R41–50 aren’t published yet).</p>`;
+  return h+`</tbody></table></div><p class="note">Rebirth rewards are from the Droid Tycoon wiki; weapon racks, base changes and crit bonuses are on each level card. Super Rebirth credit and XP are permanent boosts. “Run total” adds crystals from every rebirth up to that level plus the Super Rebirth payout. * calculated from the payout; not published for R36–39; R41–50 payouts are estimates (rewards for R41–55 aren’t published yet).</p>`;
 }
 function cycleTotals(p,done){
   const lv=[...done].filter(l=>l>=1&&l<=MAX);
@@ -1672,7 +1683,7 @@ function cycleTotals(p,done){
       <div><span class="eyebrow">XP</span><strong class="mono">${sx(dx)}</strong></div>
       <div><span class="eyebrow">Nova Crystals</span><strong class="mono nc">${tn.toLocaleString()}</strong></div></div>`;
   }else if(top) h+=`<p class="note" style="margin-top:12px">Super Rebirth unlocks at rebirth 12.</p>`;
-  if(est) h+=`<p class="note">XP for rebirths 34–40 and credits/XP for 41–50 are estimates until the game's numbers are known.</p>`;
+  if(est) h+=`<p class="note">XP for rebirths 34–40 and credits/XP for 41–55 are estimates until the game's numbers are known.</p>`;
   return h+`</div>`;
 }
 function superPanel(p,done){
@@ -1899,7 +1910,7 @@ function bestKey(p,n){
   return ks[0]||"0";
 }
 /* ---- Droidex: every droid with its picture ---- */
-const DEX_VARS=[["0","Default"],["1","Gold"],["2","Diamond"],["3","Rainbow"],["4","Beskar"],["5","Galactic"],["6","Stellar"],["7n","Kyber (not activated)"],["7g","Kyber · Green"],["7b","Kyber · Blue"],["7p","Kyber · Purple"],["7y","Kyber · Yellow"],["8","Scourge"]];
+const DEX_VARS=[["0","Default"],["1","Gold"],["2","Diamond"],["3","Rainbow"],["4","Beskar"],["5","Galactic"],["6","Stellar"],["7n","Kyber (not activated)"],["7g","Kyber · Green"],["7b","Kyber · Blue"],["7p","Kyber · Purple"],["7y","Kyber · Yellow"],["7r","Kyber · Red"],["8","Scourge"]];
 function renderDex(){
   const q=document.getElementById("dex-q").value.trim().toLowerCase(), rar=document.getElementById("dex-rar").value,
         ty=document.getElementById("dex-type").value, vv=document.getElementById("dex-var").value, ownOnly=document.getElementById("dex-own").checked, p=cur();
@@ -2084,6 +2095,7 @@ function askAnswer(qRaw){
     const c=pathOf(ql,p);
     if(!L)return `<p>Which rebirth (1–${MAX})? e.g. “what do I need for rebirth 45”.${p?` You're on path ${p.cycle}.`:""}</p>`;
     const row=CYCLES[c-1][L-1], r=REW[L-1];
+    if(!row.length)return `<p>Rebirth ${L} costs <strong>${aEsc(CREDITS[L-1])} credits</strong>. Its droids aren't published yet – check the Rebirth station in game (rebirths 51–55 need Kyber droids, several of them Red).</p>`;
     const rw=[r.cm&&"Credits "+r.cm,r.xm&&"XP "+r.xm,r.nc&&r.nc+" Nova Crystals",...r.other].filter(Boolean);
     return `<p>Rebirth ${L} on path ${c} costs <strong>${aEsc(CREDITS[L-1])} credits</strong> and needs:</p><ul>${row.map(x=>`<li>${dn(x.d)} – ${aEsc(reqName(x))}${p?(met(p,x)?` <span class="ask-own">✓ have it</span>`:` <span class="ask-miss">missing</span>`):""}</li>`).join("")}</ul>${rw.length?`<p class="ask-dim">Rewards: ${rw.map(aEsc).join(" · ")}</p>`:L>40?`<p class="ask-dim">Rewards for rebirths 41–50 aren't published yet.</p>`:""}`;
   }
