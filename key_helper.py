@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.13.4"
+VERSION = "1.13.5"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -3035,7 +3035,7 @@ def _hud_text(bgr, x0, x1, y0, y1, h, sat, val, start=None):
         cx, cy, cw, ch, a = (int(v) for v in st[i])
         if cx <= 0 or cy <= 0 or cx + cw >= box.shape[1] or cy + ch >= box.shape[0]:
             continue
-        if 0.5 * h <= ch <= 1.15 * h and cw <= 1.15 * h and a > 0.15 * cw * ch:
+        if 0.42 * h <= ch <= 1.15 * h and cw <= 1.15 * h and a > 0.15 * cw * ch:
             letters.append((cx, cw, cy + ch, i))
         elif 0.1 * h < ch < 0.32 * h and 0.1 * h < cw < 0.35 * h and a > 0.5 * cw * ch:
             dots.append((cx, cw, cy + ch, i))
@@ -3064,6 +3064,9 @@ def _hud_text(bgr, x0, x1, y0, y1, h, sat, val, start=None):
     point = [i for i, c in enumerate(out) if c in dots and abs(c[2] - base) <= 0.2 * h]
     if len(point) == 1 and re.match(r"\d{%d}" % (point[0] + 2), t):
         t = t[:point[0]] + "." + t[point[0]:]      # the text reader dropped the small dot
+    tail = [c for c in out[point[0] + 1:] if c in letters] if len(point) == 1 else []
+    if h > 0.03 * H and len(tail) == 4 and tail[3][1] < 0.55 * tail[2][1] and re.match(r"\d{1,3}\.\d\d", t):
+        t = re.match(r"\d{1,3}\.\d\d", t)[0] + "Qi"     # big letter + a thin one: Qi, not Qa
     return t, x0 + end
 
 
@@ -3106,7 +3109,7 @@ def read_hud(bgr):
     Positions are measured from the gold coin: the credits number sits right of it,
     the chips number (smaller) right of the chip icon after it."""
     out = {"credits": None, "chips": None}
-    end = None
+    end = seen = None
     for x, y, w, h in _hud_places(bgr):
         h = max(h, w)                              # coin box can be clipped - use the bigger side
         for sat, val in HUD_MASKS:
@@ -3117,9 +3120,13 @@ def read_hud(bgr):
                 end = e
                 _hud_coin.update(good=(x, y, w, h), size=bgr.shape[:2])
                 break
+            if e and not seen and re.match(r"\d{1,3}\.\d\d", t):
+                seen = (e, h, y, t)                # a number, but an ending it doesn't know
         if end:
             break
-    if not end:                                    # can't place the chips number safely
+    if not end and seen:                           # chips can still be placed from it
+        end, h, y, out["unknown"] = seen
+    if not end:
         return out
     c0 = end + 0.75 * h                            # chips: after the chip icon
     for sat, val in HUD_MASKS:
@@ -3327,7 +3334,38 @@ class Earned:
 
 
 def new_earn():
-    return {"credits": Earned(), "chips": Earned(), "paused": False}
+    return {"credits": Earned(), "chips": Earned(), "paused": False, "problem": "",
+            "last_ok": None, "saved": False}
+
+
+EARN_FAIL_AFTER = 20     # seconds without a readable balance before it says so
+
+
+def earn_problem(e, img, hud, err):
+    """The balance hasn't been readable for a while: work out why, and keep one picture
+    of the bottom-left corner so it can be fixed."""
+    if err:
+        why = f"error: {err}"
+    elif img is None or _all_black(np.ascontiguousarray(img)):
+        why = "the screen capture is black"
+    elif hud and hud.get("unknown"):
+        why = f"can't make out \u201c{hud['unknown']}\u201d"
+    else:
+        why = "can't see your balance"
+    if why != e["problem"]:
+        print(f"Earnings: {why} (screen {None if img is None else img.shape[:2]}, "
+              f"capture {_cap['mode'] or 'normal'}, coin {_hud_coin.get('good')})")
+    e["problem"] = why
+    if not e["saved"] and img is not None:
+        e["saved"] = True
+        try:
+            H, W = img.shape[:2]
+            folder = os.path.join(BASE_DIR, "debug")
+            os.makedirs(folder, exist_ok=True)
+            cv2.imwrite(os.path.join(folder, "earnings.png"),
+                        img[int(0.65 * H):, :int(0.4 * W)])
+        except Exception as ex:
+            print("Couldn't save the earnings picture:", ex)
 
 
 def earn_tracker(e):
@@ -3337,16 +3375,27 @@ def earn_tracker(e):
         while (state["earn"] is e and state["enabled"] and state["mode"] == "clicker"
                and not state["quit"]):
             t0 = time.time()
+            clock = state["active_secs"]
+            if e["last_ok"] is None:
+                e["last_ok"] = clock
+            img = hud = None
+            err = ""
             try:
-                clock = state["active_secs"]
-                hud = None if e["paused"] else read_hud(grab_screen(sct))
+                if not e["paused"]:
+                    img = grab_screen(sct)
+                    hud = read_hud(img)
                 for k in ("credits", "chips"):
                     if e["paused"]:                # also when it paused during the read
                         e[k].pause()
                     else:
                         e[k].feed(hud[k] if hud else None, clock)
             except Exception as ex:
-                print("Balance read failed:", ex)
+                err = str(ex)[:100] or type(ex).__name__
+                print("Balance read failed:", err)
+            if hud and hud["credits"] is not None:
+                e["last_ok"], e["problem"] = clock, ""
+            elif not e["paused"] and clock - e["last_ok"] >= EARN_FAIL_AFTER:
+                earn_problem(e, img, hud, err)
             time.sleep(max(0.2, EARN_EVERY - (time.time() - t0)))
 
 
@@ -3365,7 +3414,7 @@ def earnings_text():
 
     def lines(name, k, extra=""):
         r = e[k].per_min()
-        r = "measuring\u2026" if r is None else f"~{format_amount(r)}/min{extra}"
+        r = e["problem"] or "measuring\u2026" if r is None or e["problem"] else f"~{format_amount(r)}/min{extra}"
         return f"{name}: {r}\nMade while active: +{format_amount(max(0.0, e[k].made))}"
     out = lines("Credits", "credits", per)
     if cfg["clicker_kind"] == "scrap":
