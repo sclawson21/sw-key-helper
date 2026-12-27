@@ -69,7 +69,12 @@ jobs:
 
       - name: Install Python packages
         if: steps.check.outputs.exists == 'false'
-        run: python -m pip install pyinstaller mss opencv-python numpy pytesseract pydirectinput pynput pystray pillow pywebview truststore certifi comtypes dxcam==0.0.5
+        run: python -m pip install pyinstaller mss opencv-python numpy pytesseract pydirectinput pynput pystray pillow pywebview truststore certifi
+
+      - name: Install the backup screen capture (optional - the build goes on without it)
+        if: steps.check.outputs.exists == 'false'
+        continue-on-error: true
+        run: python -m pip install comtypes dxcam==0.0.5
 
       - name: Build Droid Tycoon Helper.exe
         if: steps.check.outputs.exists == 'false'
@@ -89,6 +94,14 @@ jobs:
             Write-Host "Tesseract not found. Chocolatey's list:"; choco list
             throw "Tesseract wasn't installed"
           }
+          if (-not (Test-Path "$tess\tessdata\eng.traineddata")) {
+            # Newer Chocolatey installs leave out the English language file - fetch it
+            Write-Host "No eng.traineddata in $tess\tessdata - downloading it"
+            New-Item -ItemType Directory -Force "$tess\tessdata" | Out-Null
+            $found = Get-ChildItem "C:\Program Files", "C:\ProgramData\chocolatey\lib" -Recurse -Filter eng.traineddata -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { Copy-Item $found.FullName "$tess\tessdata\eng.traineddata" }
+            else { Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata/raw/main/eng.traineddata" -OutFile "$tess\tessdata\eng.traineddata" }
+          }
           if (-not (Test-Path "$tess\tessdata\eng.traineddata")) { throw "Tesseract at $tess has no tessdata\eng.traineddata" }
           Write-Host "Packing Tesseract from $tess"
           python -m PyInstaller --noconfirm --onefile --noconsole --uac-admin `
@@ -99,8 +112,6 @@ jobs:
             --hidden-import pystray._win32 `
             --hidden-import clr `
             --hidden-import truststore `
-            --collect-submodules dxcam `
-            --collect-submodules comtypes `
             --collect-data certifi `
             --collect-all webview `
             --add-data "Droid Tycoon Helper.ico;." `
