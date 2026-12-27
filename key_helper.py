@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.13.3"
+VERSION = "1.13.4"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -3017,10 +3017,11 @@ def read_chips(bgr):
     return parse_amount(t) if re.fullmatch(r"\d+(\.\d+)?[KMBT]?", t) and len(t) >= 3 else None
 
 
-def _hud_text(bgr, x0, x1, y0, y1, h, sat, val):
+def _hud_text(bgr, x0, x1, y0, y1, h, sat, val, start=None):
     """(text, right edge) of the white HUD number in a box, `h` = letter height. Only
     letter-sized shapes and dots on the base line are kept, so snow or lights behind
-    the number don't end up in it."""
+    the number don't end up in it. With `start` the first letter must begin before that x
+    (otherwise the first digit is hidden, and 953.23 would read as 53.23)."""
     H, W = bgr.shape[:2]
     x0, x1, y0, y1 = max(0, int(x0)), min(W, int(x1)), max(0, int(y0)), min(H, int(y1))
     if x1 - x0 < 5 or y1 - y0 < 5:
@@ -3041,22 +3042,29 @@ def _hud_text(bgr, x0, x1, y0, y1, h, sat, val):
     if not letters:
         return "", None
     letters.sort()
+    if start is not None and x0 + letters[0][0] > start:
+        return "", None
     base = letters[0][2]
     dots = [d for d in dots if abs(d[2] - base) <= 0.2 * h       # the decimal point, or
             or any(q[0] - 0.1 * h <= d[0] <= q[0] + q[1] and q[1] < 0.45 * h   # an i's dot
                    for q in letters)]
     out, end = [], 0
     for c in sorted(letters + [d for d in dots if d[0] > letters[0][0]]):
-        if out and c[0] - end > 0.6 * h:           # the number stops at the first big gap
+        if out and c[0] - end > 0.35 * h:          # the number stops at the first gap
             break
         out.append(c)
         end = max(end, c[0] + c[1])
     keep = np.isin(lab, [c[3] for c in out]).astype(np.uint8)
     a = max(0, out[0][0] - 4)
-    img = cv2.resize(255 - keep[:, a:end + 4] * 255, None, fx=2, fy=2,
+    k = 2 if h > 35 else 3
+    img = cv2.resize(255 - keep[:, a:end + 4] * 255, None, fx=k, fy=k,
                      interpolation=cv2.INTER_CUBIC)
     img = cv2.copyMakeBorder(img, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
-    return pytesseract.image_to_string(img, config="--psm 7").strip(), x0 + end
+    t = re.sub(r"\s", "", pytesseract.image_to_string(img, config="--psm 7"))
+    point = [i for i, c in enumerate(out) if c in dots and abs(c[2] - base) <= 0.2 * h]
+    if len(point) == 1 and re.match(r"\d{%d}" % (point[0] + 2), t):
+        t = t[:point[0]] + "." + t[point[0]:]      # the text reader dropped the small dot
+    return t, x0 + end
 
 
 def _hud_value(text):
@@ -3064,8 +3072,6 @@ def _hud_value(text):
     up; anything else is a misread (like a dropped dot, 746M for 7.46M) and gives None.
     The font's Q often reads as 0, 9 or both."""
     t = re.sub(r"\s", "", text).replace(":", ".").strip(".,_")
-    if re.fullmatch(r"\d{1,3}", t):
-        return float(t)
     m = re.fullmatch(r"(\d{1,3}\.\d\d)(?:([KkMBT])|[QO09]{0,3}(a)|[QO09]{1,3}([il1|!])|[S5]([xp]))", t)
     if not m:
         return None
@@ -3074,7 +3080,25 @@ def _hud_value(text):
                                else "S" + s_.upper()]
 
 
-HUD_MASKS = ((45, 225), (25, 238))                # (max saturation, min brightness): normal, bright scenery
+# (max saturation, min brightness) of the white letters: normal, bright scenery, dim picture
+HUD_MASKS = ((45, 225), (25, 238), (60, 200))
+
+
+def _hud_places(bgr):
+    """Where the gold coin may be, best guess first: where a number was last read, gold
+    coin shapes on screen now, then the usual spot (for gold or orange floors, where the
+    coin can't be told apart)."""
+    H, W = bgr.shape[:2]
+    out = [_hud_coin["good"]] if _hud_coin.get("good") and _hud_coin.get("size") == (H, W) else []
+    y0 = int(0.70 * H)
+    hsv = cv2.cvtColor(bgr[y0:int(0.92 * H), :int(0.30 * W)], cv2.COLOR_BGR2HSV)
+    n, _, st, _ = cv2.connectedComponentsWithStats(cv2.inRange(hsv, (12, 120, 150), (35, 255, 255)))
+    found = [tuple(int(v) for v in st[i][:4]) for i in range(1, n) if 0.035 * H < st[i][3] < 0.09 * H
+             and 0.75 < st[i][2] / st[i][3] < 1.3 and st[i][4] > 0.5 * st[i][2] * st[i][3]]
+    out += [(x, y + y0, w, h) for x, y, w, h in sorted(found, key=lambda c: -c[2] * c[3])[:2]]
+    out.append((int(0.0611 * H), int(0.7593 * H), int(0.0602 * H), int(0.0528 * H)))
+    return [c for i, c in enumerate(out) if not any(
+        max(abs(a - b) for a, b in zip(c, d)) <= 3 for d in out[:i])]
 
 
 def read_hud(bgr):
@@ -3082,18 +3106,18 @@ def read_hud(bgr):
     Positions are measured from the gold coin: the credits number sits right of it,
     the chips number (smaller) right of the chip icon after it."""
     out = {"credits": None, "chips": None}
-    coin = _find_coin(bgr)
-    if not coin:
-        return out
-    x, y, w, h = coin
-    h = max(h, w)                                  # coin box can be clipped - use the bigger side
     end = None
-    for sat, val in HUD_MASKS:
-        t, e = _hud_text(bgr, x + w + 0.1 * h, x + 6.0 * h, y - 0.15 * h, y + 0.85 * h,
-                         0.75 * h, sat, val)
-        out["credits"] = _hud_value(t)
-        if out["credits"] is not None:
-            end = e
+    for x, y, w, h in _hud_places(bgr):
+        h = max(h, w)                              # coin box can be clipped - use the bigger side
+        for sat, val in HUD_MASKS:
+            t, e = _hud_text(bgr, x + w + 0.05 * h, x + 6.0 * h, y - 0.2 * h, y + 0.9 * h,
+                             0.75 * h, sat, val, start=x + w + 0.45 * h)
+            out["credits"] = _hud_value(t)
+            if out["credits"] is not None:
+                end = e
+                _hud_coin.update(good=(x, y, w, h), size=bgr.shape[:2])
+                break
+        if end:
             break
     if not end:                                    # can't place the chips number safely
         return out
