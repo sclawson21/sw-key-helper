@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.13.6"
+VERSION = "1.13.7"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -3408,13 +3408,17 @@ def earnings_text():
     """Overlay lines for the clicker: per minute, then the total since it started."""
     e = state["earn"]
     rate = e["credits"].per_min()
-    per = ""
-    if rate:
-        mins = 1e15 / rate
-        if rate < 6e16:                            # under a second isn't worth showing
-            per = " \u00b7 1 Qa \u2248 " + (
-                f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
-                else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h")
+
+    def time_for(amount):                          # how long that much takes at this rate
+        mins = amount / rate
+        return (f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
+                else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h" if mins < 2880
+                else f"{mins / 1440:,.0f} days")
+    times = []
+    if rate and not e["problem"]:                  # under a second isn't worth showing
+        times = [f"1 {u} \u2248 {time_for(v)}" for u, v in (("Qa", 1e15), ("Qt", 1e18))
+                 if v / rate >= 1 / 60]
+    per = "\n" + " \u00b7 ".join(times) if times else ""
 
     def each_unit(v):                              # the same rate in Qa and in Qt
         def num(x):
