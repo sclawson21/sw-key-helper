@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.13.5"
+VERSION = "1.13.6"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -514,7 +514,8 @@ CLICKER_CHOICES = [("scrap", "Scrap Hit (keep left-clicking)"), ("potion", "Poti
                    ("farm", "Auto Farm (walk your recorded route)")]
 COST_STEPS = ["off", "1B", "10B", "100B", "1T", "10T", "50T", "100T", "500T", "600T", "700T",
               "800T", "900T", "1Qa", "2Qa", "3Qa", "4Qa", "5Qa"]   # 5Qa is the cap
-SUFFIX = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "QA": 1e15, "QI": 1e18,
+SUFFIX = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "QA": 1e15,
+          "QT": 1e18, "QI": 1e18,          # the game writes Qt; fan sites write Qi
           "SX": 1e21, "SP": 1e24}
 STATS_FILE = "trait_stats.json"
 TIERS = ["default", "gold", "diamond", "rainbow"]
@@ -1561,6 +1562,7 @@ def parse_amount(text):
     Handles the game font's B being read as 8 (e.g. '33.608' -> 33.60B)."""
     t = re.sub(r"[^0-9A-Za-z.,]", "", text).upper().replace(",", ".")
     t = re.sub(r"[O0]A$", "QA", t).replace("0I", "QI")
+    t = re.sub(r"(\.\d\d)[O0]T$", r"\1QT", t)          # 1.300T is 1.30Qt
     m = re.match(r"^(\d+(?:\.\d+)?)([A-Z]*)$", t)
     if not m:
         return None
@@ -3036,7 +3038,7 @@ def _hud_text(bgr, x0, x1, y0, y1, h, sat, val, start=None):
         if cx <= 0 or cy <= 0 or cx + cw >= box.shape[1] or cy + ch >= box.shape[0]:
             continue
         if 0.42 * h <= ch <= 1.15 * h and cw <= 1.15 * h and a > 0.15 * cw * ch:
-            letters.append((cx, cw, cy + ch, i))
+            letters.append((cx, cw, cy + ch, i, ch))
         elif 0.1 * h < ch < 0.32 * h and 0.1 * h < cw < 0.35 * h and a > 0.5 * cw * ch:
             dots.append((cx, cw, cy + ch, i))
     if not letters:
@@ -3065,8 +3067,11 @@ def _hud_text(bgr, x0, x1, y0, y1, h, sat, val, start=None):
     if len(point) == 1 and re.match(r"\d{%d}" % (point[0] + 2), t):
         t = t[:point[0]] + "." + t[point[0]:]      # the text reader dropped the small dot
     tail = [c for c in out[point[0] + 1:] if c in letters] if len(point) == 1 else []
-    if h > 0.03 * H and len(tail) == 4 and tail[3][1] < 0.55 * tail[2][1] and re.match(r"\d{1,3}\.\d\d", t):
-        t = re.match(r"\d{1,3}\.\d\d", t)[0] + "Qi"     # big letter + a thin one: Qi, not Qa
+    if h > 0.03 * H and len(tail) == 4 and re.match(r"\d{1,3}\.\d\d", t):
+        big, last = tail[2], tail[3]
+        if big[4] > 1.08 * tail[0][4]:             # the Q's tail hangs below the digits
+            t = re.match(r"\d{1,3}\.\d\d", t)[0] + (     # then a wide, short a - or a t
+                "Qa" if last[1] >= 0.72 * big[1] and last[4] < 0.76 * big[4] else "Qt")
     return t, x0 + end
 
 
@@ -3075,11 +3080,11 @@ def _hud_value(text):
     up; anything else is a misread (like a dropped dot, 746M for 7.46M) and gives None.
     The font's Q often reads as 0, 9 or both."""
     t = re.sub(r"\s", "", text).replace(":", ".").strip(".,_")
-    m = re.fullmatch(r"(\d{1,3}\.\d\d)(?:([KkMBT])|[QO09]{0,3}(a)|[QO09]{1,3}([il1|!])|[S5]([xp]))", t)
+    m = re.fullmatch(r"(\d{1,3}\.\d\d)(?:([KkMBT])|[QO09]{0,3}(a)|[QO09]{1,3}([tTfil1|!+])|[S5]([xp]))", t)
     if not m:
         return None
-    num, one, qa, qi, s_ = m.groups()
-    return float(num) * SUFFIX[one.upper() if one else "QA" if qa else "QI" if qi
+    num, one, qa, qt, s_ = m.groups()
+    return float(num) * SUFFIX[one.upper() if one else "QA" if qa else "QT" if qt
                                else "S" + s_.upper()]
 
 
@@ -3406,15 +3411,20 @@ def earnings_text():
     per = ""
     if rate:
         mins = 1e15 / rate
-        per = " \u00b7 1 Qa \u2248 " + (
-            f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
-            else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h")
-        if rate >= 6e16:                           # under a second - not worth showing
-            per = ""
+        if rate < 6e16:                            # under a second isn't worth showing
+            per = " \u00b7 1 Qa \u2248 " + (
+                f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
+                else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h")
+
+    def each_unit(v):                              # the same rate in Qa and in Qt
+        def num(x):
+            return f"{x:,.2f}" if x >= 1 else f"{x:.3f}" if x >= 0.01 else f"{x:.2g}"
+        return f"~{num(v / 1e15)} Qa/min \u00b7 ~{num(v / 1e18)} Qt/min"
 
     def lines(name, k, extra=""):
         r = e[k].per_min()
-        r = e["problem"] or "measuring\u2026" if r is None or e["problem"] else f"~{format_amount(r)}/min{extra}"
+        r = e["problem"] or "measuring\u2026" if r is None or e["problem"] else (
+            each_unit(r) if k == "credits" and r >= 1e14 else f"~{format_amount(r)}/min") + extra
         return f"{name}: {r}\nMade while active: +{format_amount(max(0.0, e[k].made))}"
     out = lines("Credits", "credits", per)
     if cfg["clicker_kind"] == "scrap":
@@ -4354,7 +4364,7 @@ REBIRTH_CYCLES = [
     "ID10 b,Mouse b,Gonk b|Imperial Probe g,2BB b,ROLL-R b|R4 b,VECT-Arm b,BDX Explorer g|B1 Battle g,R9 g,B1 Security g|R3 g,Bal-Core g,R4 g|2BB d,BDX Explorer d,Gunrunner b|R5 d,ROLL-R d,R2 g|R8 d,B1 Battle d,B2 Super g|NAV-EX r,Strike-Orb g,AMP Walker g|Imperial Probe s,Groundmech b,TRAK-R b|B2 Heavy b,B2 Super b,Util-Tec b|Bal-Core r,Groundmech g,TRAK-R g|B2 Super g,B2 Heavy g,R2 d|Groundmech d,TRAK-R d,Util-Tec r|B2 Heavy d,B2 Super d,B2-RP b|BB9 b,R7 g,Proto-Roller g|Opti-STRK b,Cyclo-Grav g,Mecha-Droid g|BB9 g,B2-RP g,R7 d|Opti-STRK d,Cyclo-Grav d,Mecha-Droid r|B2-RP r,BB9 r,R7 r|LO s,Strike-Orb s,Haul-R s|SEN-TRI s,R6 s,Gunrunner s|BB9 s,Cyclo-Grav s,B2-RP s|Mono-WLKR s,Opti-STRK s,MO-TRAK b|Mecha-Droid s,RIC b,TRI-TEK g|CYCLENS g,LEP d,Snow Mouse r|RIC-1200 d,IG r,Loadlifter s|BB9 x,RIC r,MO-TRAK s|Mecha-Droid x,Opti-STRK x,IG s|R7 x,LEP s,CYCLENS x|AMP Walker t,Opti-STRK s,Snow Mouse s|LO x,TRAK-R x,DRFT-R s|Util-Tec t,R7 x,TRI-TEK x|Haul-R t,LNG-Shot t,IG x|Mecha-Droid t,RIC-1200 t,MO-TRAK t|Mouse k,ROLL-R k,HOV-R k|BB k,R2 k,R6 k|LO k,TRAK-R k,Mecha-Droid k|Cyclo-Grav k,Opti-STRK k,RIC k|Loadlifter k,LEP k,RIC-1200 k|RO-TOR x,Opti-Pod t,ECG k|N-UL t,KT k,MPH k|LOW-MO t,ORB-Walker k,KX kb|LUG-G k,PZ kb,B1 Heavy kb|SCRP-R t,SEN-TRI kb,Gunrunner kp|QIK-BIT k,LOM kb,Opti-Pod kp|ARM-CORE kb,DRFT-R kp,JO9-4MN kp|AXI-POD kb,Mono-WLKR kp,AMP Walker ky|ORB-XL kp,LNG-Shot kp,PLNK ky|TOR-Q kp,EGL ky,Snow Mouse ky|SRV-O ky,Haul-R kp,CYCLENS ky|X-ONK ky,Strike-Orb ky,TRI-TEK ky|BI-Bit ky,Util-Tec ky,B2 Heavy ky|MO-TRO ky,MO-TRAK ky,IG kr|SKM-MR ky,TDA kr,Proto-Roller kr",
     "Gonk b,Mouse b,ID10 b|Pit b,EG-58 b,2BB b|R3 b,R4 b,ROLL-R b|EG-58 g,R9 g,B1 Security g|Gonk g,R5 g,VECT-Arm g|EGL b,EG-58 d,2BB d|KT b,R4 d,R9 d|MPH b,B1 Security d,NAV-EX d|Gonk d,EGL g,Strike-Orb g|Groundmech b,TRAK-R b,AMP Walker b|B2 Super b,Haul-R b,R2 b|Gonk r,Groundmech g,TRAK-R g|KT g,MPH g,Proto-Roller b|EGL d,B2 Super g,B2-RP b|JO9-4MN b,KT d,MPH d|PLNK b,BB9 b,R7 g|EGL r,JO9-4MN g,Mecha-Droid b|KT r,MPH r,PLNK g|JO9-4MN d,Proto-Roller g,R7 d|PLNK r,Mecha-Droid r,B2-RP r|Gonk s,EGL s,Haul-R s|KT s,Groundmech s,R2 s|MPH s,JO9-4MN s,BB9 s|PLNK s,Proto-Roller s,ECG b|R7 s,IG b,Loadlifter b|MO-TRAK g,ECG g,DRFT-R d|CYCLENS r,Snow Mouse r,TRI-TEK s|EGL x,JO9-4MN x,BB9 x|KT x,PLNK x,IG s|MPH x,B2-RP x,DRFT-R x|EGL t,EG-58 s,Snow Mouse s|ECG x,TRAK-R x,CYCLENS s|KT t,Cyclo-Grav x,TRI-TEK x|MPH t,Haul-R t,IG x|JO9-4MN t,PLNK t,ECG t|Gonk k,EG-58 k,ROLL-R k|EGL k,R2 k,B2 Super k|KT k,MPH k,Snow Mouse k|JO9-4MN k,Cyclo-Grav k,TRI-TEK k|PLNK k,ECG k,DRFT-R k|MO-TRO x,BB t,B1 Heavy k|AX-L t,Haul-R k,TDA k|RIV-3T t,SEN-TRI k,Opti-Pod kb|OPT-AR k,RIC-1200 kb,Util-Tec kb|SKM-MR t,R6 kb,KX kp|TOR-Q k,RIC kb,ORB-Walker kp|HV-EE kb,LNG-Shot kp,Loadlifter kp|ARM-CORE kb,LEP kp,LO ky|QIK-BIT kp,Gunrunner kp,B2 Heavy ky|FUS-3 kp,LOM ky,Opti-STRK ky|LUG-G ky,BB kp,AMP Walker ky|AXI-POD ky,Strike-Orb ky,MO-TRAK ky|SCRP-R ky,CYCLENS ky,Mecha-Droid ky|ORB-XL ky,TRAK-R ky,IG kr|RO-TOR ky,PZ kr,Mono-WLKR kr",
 ]
-REBIRTH_CREDITS = ["10K", "150K", "975K", "2.95M", "5.35M", "9.85M", "14.5M", "36M", "89M", "220M", "550M", "1.36B", "3.40B", "8.45B", "21B", "52B", "130B", "325B", "810B", "2T", "3T", "4.5T", "6T", "9T", "13.5T", "21T", "32T", "45T", "68T", "100T", "150T", "230T", "345T", "520T", "778T", "1.19Qa", "2.5Qa", "4.5Qa", "8Qa", "15Qa", "25Qa", "42Qa", "70Qa", "115Qa", "190Qa", "310Qa", "500Qa", "800Qa", "1.3Qi", "2.1Qi", "3.5Qi", "5.8Qi", "9.5Qi", "15.5Qi", "26Qi"]
+REBIRTH_CREDITS = ["10K", "150K", "975K", "2.95M", "5.35M", "9.85M", "14.5M", "36M", "89M", "220M", "550M", "1.36B", "3.40B", "8.45B", "21B", "52B", "130B", "325B", "810B", "2T", "3T", "4.5T", "6T", "9T", "13.5T", "21T", "32T", "45T", "68T", "100T", "150T", "230T", "345T", "520T", "778T", "1.19Qa", "2.5Qa", "4.5Qa", "8Qa", "15Qa", "25Qa", "42Qa", "70Qa", "115Qa", "190Qa", "310Qa", "500Qa", "800Qa", "1.3Qt", "2.1Qt", "3.5Qt", "5.8Qt", "9.5Qt", "15.5Qt", "26Qt"]
 TIER_LETTERS = {"b": 0, "g": 1, "d": 2, "r": 3, "s": 4, "x": 5, "t": 6, "k": 7,
                 "kb": 7, "kp": 7, "ky": 7, "kr": 7}
 # From rebirth 41 Kyber needs a colour: k = any activated, kb = Blue+, kp = Purple+, ky = Yellow+, kr = Red
