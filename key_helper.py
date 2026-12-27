@@ -131,7 +131,7 @@ else:
 
 # ------------------------------------------------------------------ version ---
 # Bump VERSION every time you publish an update (e.g. "1.0.1", "1.1.0").
-VERSION = "1.13.2"
+VERSION = "1.13.3"
 # Your GitHub "username/repository" where the .exe releases are published.
 UPDATE_REPO = "sclawson21/sw-key-helper"
 
@@ -568,8 +568,7 @@ def start_mode():
     state["rolls"], state["trait"], state["status"] = 0, "", ""
     state["clicks"], state["spent"], state["cost"] = 0, 0.0, ""
     state["active_secs"] = 0.0
-    state["earn"] = {"samples": [], "start": None, "last": None, "made": 0.0,
-                     "prev": None, "text": "", "text_time": 0.0}
+    state["earn"] = new_earn()
     state["pending_roll"], state["roll_times"] = None, []
     state["last_cost"] = None
     if state["mode"] == "fishing":
@@ -584,6 +583,8 @@ def start_mode():
         state["trait_droid"] = ""
         fetch_shared()
     state["enabled"] = True
+    if state["mode"] == "clicker":
+        threading.Thread(target=earn_tracker, args=(state["earn"],), daemon=True).start()
     notify(f"{state['mode'].title()} started")
 
 
@@ -3016,6 +3017,66 @@ def read_chips(bgr):
     return parse_amount(t) if re.fullmatch(r"\d+(\.\d+)?[KMBT]?", t) and len(t) >= 3 else None
 
 
+def _hud_text(bgr, x0, x1, y0, y1, h, sat, val):
+    """(text, right edge) of the white HUD number in a box, `h` = letter height. Only
+    letter-sized shapes and dots on the base line are kept, so snow or lights behind
+    the number don't end up in it."""
+    H, W = bgr.shape[:2]
+    x0, x1, y0, y1 = max(0, int(x0)), min(W, int(x1)), max(0, int(y0)), min(H, int(y1))
+    if x1 - x0 < 5 or y1 - y0 < 5:
+        return "", None
+    box = bgr[y0:y1, x0:x1]
+    hs = cv2.cvtColor(box, cv2.COLOR_BGR2HSV)
+    wm = ((hs[:, :, 1] < sat) & (hs[:, :, 2] > val)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(wm, connectivity=4)
+    letters, dots = [], []
+    for i in range(1, n):
+        cx, cy, cw, ch, a = (int(v) for v in st[i])
+        if cx <= 0 or cy <= 0 or cx + cw >= box.shape[1] or cy + ch >= box.shape[0]:
+            continue
+        if 0.5 * h <= ch <= 1.15 * h and cw <= 1.15 * h and a > 0.15 * cw * ch:
+            letters.append((cx, cw, cy + ch, i))
+        elif 0.1 * h < ch < 0.32 * h and 0.1 * h < cw < 0.35 * h and a > 0.5 * cw * ch:
+            dots.append((cx, cw, cy + ch, i))
+    if not letters:
+        return "", None
+    letters.sort()
+    base = letters[0][2]
+    dots = [d for d in dots if abs(d[2] - base) <= 0.2 * h       # the decimal point, or
+            or any(q[0] - 0.1 * h <= d[0] <= q[0] + q[1] and q[1] < 0.45 * h   # an i's dot
+                   for q in letters)]
+    out, end = [], 0
+    for c in sorted(letters + [d for d in dots if d[0] > letters[0][0]]):
+        if out and c[0] - end > 0.6 * h:           # the number stops at the first big gap
+            break
+        out.append(c)
+        end = max(end, c[0] + c[1])
+    keep = np.isin(lab, [c[3] for c in out]).astype(np.uint8)
+    a = max(0, out[0][0] - 4)
+    img = cv2.resize(255 - keep[:, a:end + 4] * 255, None, fx=2, fy=2,
+                     interpolation=cv2.INTER_CUBIC)
+    img = cv2.copyMakeBorder(img, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
+    return pytesseract.image_to_string(img, config="--psm 7").strip(), x0 + end
+
+
+def _hud_value(text):
+    """'585.870a' -> 585.87e15. The game always shows two decimals and a letter from 1K
+    up; anything else is a misread (like a dropped dot, 746M for 7.46M) and gives None.
+    The font's Q often reads as 0, 9 or both."""
+    t = re.sub(r"\s", "", text).replace(":", ".").strip(".,_")
+    if re.fullmatch(r"\d{1,3}", t):
+        return float(t)
+    m = re.fullmatch(r"(\d{1,3}\.\d\d)(?:([KkMBT])|[QO09]{0,3}(a)|[QO09]{1,3}([il1|!])|[S5]([xp]))", t)
+    if not m:
+        return None
+    num, one, qa, qi, s_ = m.groups()
+    return float(num) * SUFFIX[one.upper() if one else "QA" if qa else "QI" if qi
+                               else "S" + s_.upper()]
+
+
+HUD_MASKS = ((45, 225), (25, 238))                # (max saturation, min brightness): normal, bright scenery
+
+
 def read_hud(bgr):
     """{'credits': value, 'chips': value} from the bottom-left HUD (either may be None).
     Positions are measured from the gold coin: the credits number sits right of it,
@@ -3026,17 +3087,22 @@ def read_hud(bgr):
         return out
     x, y, w, h = coin
     h = max(h, w)                                  # coin box can be clipped - use the bigger side
-    t, end = _hud_number(bgr, x + w + 0.1 * h, x + 6.0 * h, y - 0.15 * h, y + 0.85 * h, 0.75 * h)
-    t = re.sub(r"[O0]a$", "Qa", t)
-    if re.fullmatch(r"\d{1,3}\.\d{1,2}(K|M|B|T|Qa|Qi|Sx|Sp)", t):
-        out["credits"] = parse_amount(t)
-    # chips: after the chip icon that follows the credits number
-    if not end:
+    end = None
+    for sat, val in HUD_MASKS:
+        t, e = _hud_text(bgr, x + w + 0.1 * h, x + 6.0 * h, y - 0.15 * h, y + 0.85 * h,
+                         0.75 * h, sat, val)
+        out["credits"] = _hud_value(t)
+        if out["credits"] is not None:
+            end = e
+            break
+    if not end:                                    # can't place the chips number safely
         return out
-    c0 = end + 0.75 * h
-    t2, _ = _hud_number(bgr, c0, c0 + 2.6 * h, y - 0.12 * h, y + 0.5 * h, 0.4 * h)
-    if re.fullmatch(r"\d+(\.\d+)?[KMBT]?", t2):
-        out["chips"] = parse_amount(t2)
+    c0 = end + 0.75 * h                            # chips: after the chip icon
+    for sat, val in HUD_MASKS:
+        t, _ = _hud_text(bgr, c0, c0 + 2.6 * h, y - 0.12 * h, y + 0.5 * h, 0.4 * h, sat, val)
+        out["chips"] = _hud_value(t)
+        if out["chips"] is not None:
+            break
     return out
 
 
@@ -3177,109 +3243,109 @@ def foreground_title():
         return ""
 
 
-def read_balance(bgr):
-    """Your credit balance from the bottom-left of the HUD (the number next to the
-    gold coin), e.g. 6.23Qa -> 6.23e15. None if it can't be read."""
-    H, W = bgr.shape[:2]
-    x1 = int(0.30 * W)
-    reg = bgr[int(0.70 * H):int(0.92 * H), :x1]
-    hsv = cv2.cvtColor(reg, cv2.COLOR_BGR2HSV)
-    n, _, st, _ = cv2.connectedComponentsWithStats(cv2.inRange(hsv, (12, 120, 150), (35, 255, 255)))
-    coins = [st[i] for i in range(1, n) if st[i][3] > 0.035 * H
-             and 0.7 < st[i][2] / st[i][3] < 1.4 and st[i][4] > 0.4 * st[i][2] * st[i][3]]
-    if not coins:
-        return None
-    x, y, w, h, _ = min(coins, key=lambda c: c[1])          # topmost coin = the balance
-    txt = reg[max(0, y - int(0.15 * h)):y + int(0.85 * h), x + w:min(x1, x + w + int(6 * h))]
-    hs = cv2.cvtColor(txt, cv2.COLOR_BGR2HSV)
-    wm = ((hs[:, :, 1] < 35) & (hs[:, :, 2] > 235)).astype(np.uint8)
-    n, _, st, _ = cv2.connectedComponentsWithStats(wm)
-    chars = sorted([st[i] for i in range(1, n) if st[i][3] > 0.3 * h
-                    or (st[i][4] > 4 and st[i][1] > 0.5 * txt.shape[0])], key=lambda c: c[0])
-    keep = []
-    for c in chars:                               # stop at the gap after the number
-        if keep and c[0] - (keep[-1][0] + keep[-1][2]) > 0.5 * h:
-            break
-        keep.append(c)
-    if not keep:
-        return None
-    a, b = max(0, keep[0][0] - 4), keep[-1][0] + keep[-1][2] + 4
-    img = cv2.resize(255 - wm[:, a:b] * 255, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)
-    img = cv2.copyMakeBorder(img, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
-    t = pytesseract.image_to_string(img, config="--psm 7").strip()
-    return parse_amount(t) if re.search(r"[A-Za-z]$", t) else None
+EARN_EVERY = 2           # seconds between looks at your credits and chips
+EARN_WINDOW = 300        # "per minute" is worked out over the last 5 active minutes
 
 
-def _confirmed(hist, raw, prev):
-    hist.append(raw)
-    del hist[:-3]
+class Earned:
+    """Adds up how much a HUD number (credits or chips) went up while the clicker ran.
+    A number only counts when the looks before and after it fit (same or a bit more), so
+    it runs one look behind. Spending doesn't lower the total, and a misread that still
+    slips through is taken back out."""
+    def __init__(self):
+        self.made = 0.0
+        self.points = []                           # (active seconds, made so far)
+        self.pause()
 
-    def close(a, b):                              # same number, allowing a little growth
-        return a is not None and b is not None and b > 0 and 0.87 <= a / b <= 1.15
-    if raw is None or len(hist) < 2 or not close(raw, hist[-2]):
-        return None
-    if prev and (raw > prev * 1.5 or raw < prev / 1.5):
-        if not (len(hist) == 3 and all(close(raw, h) for h in hist)):
+    def pause(self):
+        """Forget the last number, so what comes in while paused isn't counted."""
+        self.raw, self.cur, self.before, self.low = [], None, None, None
+
+    def feed(self, v, clock):
+        if v is None:
+            return
+        self.raw = (self.raw + [(clock, v)])[-3:]
+        if len(self.raw) < 3:
+            return
+        # steady or growing, never falling: a one-off misread always breaks this
+        if not all(a[1] <= b[1] <= a[1] * 1.5 + 1 for a, b in zip(self.raw, self.raw[1:])):
+            return
+        if self.cur is None:                       # starting point
+            self.cur = self.before = self.raw[0][1]
+            if not self.points:
+                self.points.append((self.raw[0][0], self.made))
+        clock, v = self.raw[1]
+        cur = self.cur
+        if v < cur:
+            if v >= self.before:                   # the last step up was a misread
+                self.made -= cur - v
+                self.low = None
+            else:                                  # spent some (or misread too low)
+                self.low = cur
+                self.before = v
+            self.cur = v
+        elif v > cur:
+            if self.low is not None and self.low <= v <= self.low * 1.05:
+                self.made += v - self.low          # straight back up: the drop was a misread
+            else:
+                self.made += v - cur
+            self.low, self.before, self.cur = None, cur, v
+        self.points.append((clock, self.made))
+        while len(self.points) > 2 and self.points[1][0] <= clock - EARN_WINDOW:
+            self.points.pop(0)
+
+    def per_min(self):
+        """Per minute over the last few active minutes, None until there's enough to go on."""
+        if len(self.points) < 2:
             return None
-    return raw
+        (t0, m0), (t1, m1) = self.points[0], self.points[-1]
+        return max(0.0, m1 - m0) / (t1 - t0) * 60 if t1 - t0 >= 15 else None
 
 
-def track_earnings(sct):
-    """Sample the balance and keep a running credits-per-second estimate."""
-    e = state["earn"]
-    hud = read_hud(grab_screen(sct))
-    now = time.time()
-    # Misreads (a dropped or extra digit, the coin's "7") must never count as money
-    # made: a number is trusted once two reads agree, and a big jump (over 1.5x
-    # up or down) only once it has been seen three times in a row.
-    v = _confirmed(e.setdefault("cred_reads", []), hud["credits"], e["prev"])
-    c = _confirmed(e.setdefault("chip_reads", []), hud["chips"], e.get("chips_prev"))
-    if c is not None:                             # chips (Scrap Hit): add increases only
-        if e.get("chips_prev") is not None and c > e["chips_prev"]:
-            e["chips_made"] = e.get("chips_made", 0) + c - e["chips_prev"]
-        e["chips_prev"] = c
-    if v is None:
-        return
-    s = e["samples"]
-    if s:
-        last = s[-1][1]
-        if v < last * 0.98:                       # spent credits - start measuring again
-            s.clear()
-    # credits made while active: add every increase, skip drops (spending) and the
-    # gap after a pause (so time spent paused isn't counted)
-    if e["prev"] is not None and v > e["prev"]:
-        e["made"] += v - e["prev"]
-    e["prev"] = v
-    if e["start"] is None:
-        e["start"] = v
-    s.append((now, v))
-    del s[:-60]                                   # last ~5 minutes
-    e["last"] = v
+def new_earn():
+    return {"credits": Earned(), "chips": Earned(), "paused": False}
+
+
+def earn_tracker(e):
+    """Background thread: reads your credits and chips while the clicker runs, so the
+    reading never holds up the clicking."""
+    with mss.mss() as sct:
+        while (state["earn"] is e and state["enabled"] and state["mode"] == "clicker"
+               and not state["quit"]):
+            t0 = time.time()
+            try:
+                clock = state["active_secs"]
+                hud = None if e["paused"] else read_hud(grab_screen(sct))
+                for k in ("credits", "chips"):
+                    if e["paused"]:                # also when it paused during the read
+                        e[k].pause()
+                    else:
+                        e[k].feed(hud[k] if hud else None, clock)
+            except Exception as ex:
+                print("Balance read failed:", ex)
+            time.sleep(max(0.2, EARN_EVERY - (time.time() - t0)))
 
 
 def earnings_text():
-    """Overlay lines for the clicker. The estimate refreshes once a minute."""
+    """Overlay lines for the clicker: per minute, then the total since it started."""
     e = state["earn"]
-    now = time.time()
-    if not e["text"] or e["text"].startswith("Measuring") or now - e["text_time"] >= 60:
-        new = _estimate_text()
-        if new != e["text"]:
-            e["text"], e["text_time"] = new, now
-    made = f"Made while active: +{format_amount(e['made'])}" if e["made"] > 0 else \
-        "Made while active: \u2013"
-    nxt = ""
-    if not e["text"].startswith("Measuring"):
-        nxt = f" \u00b7 next update in {max(0, 60 - int(now - e['text_time']))}s"
-    out = f"{e['text']}{nxt}\n{made}"
+    rate = e["credits"].per_min()
+    per = ""
+    if rate:
+        mins = 1e15 / rate
+        per = " \u00b7 1 Qa \u2248 " + (
+            f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
+            else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h")
+        if rate >= 6e16:                           # under a second - not worth showing
+            per = ""
+
+    def lines(name, k, extra=""):
+        r = e[k].per_min()
+        r = "measuring\u2026" if r is None else f"~{format_amount(r)}/min{extra}"
+        return f"{name}: {r}\nMade while active: +{format_amount(max(0.0, e[k].made))}"
+    out = lines("Credits", "credits", per)
     if cfg["clicker_kind"] == "scrap":
-        chips = e.get("chips_made", 0)
-        mins = state.get("active_secs", 0) / 60
-        rate = f" \u00b7 {chips / mins:,.0f}/min" if mins >= 1 else ""
-        out += f"\nChips: +{format_amount(chips) if chips else '0'}{rate}"
-        hist = load_scrap()
-        if hist["minutes"] >= 1:
-            out += (f" \u00b7 your average {hist['chips'] / hist['minutes']:,.0f}/min "
-                    f"({hist['sessions']} session{'s' if hist['sessions'] != 1 else ''})")
+        out += "\n" + lines("Chips", "chips")
     return out
 
 
@@ -3296,9 +3362,9 @@ def load_scrap():
 
 def save_scrap_session():
     """Add this Scrap Hit session to the all-time chips-per-minute data."""
-    e = state.get("earn") or {}
+    e = state.get("earn")
     mins = state.get("active_secs", 0) / 60
-    chips = e.get("chips_made", 0)
+    chips = max(0.0, e["chips"].made) if e else 0
     if mins < 1:                                   # too short to mean anything
         return
     d = load_scrap()
@@ -3313,19 +3379,6 @@ def save_scrap_session():
             json.dump(d, f)
     except Exception as ex:
         print("Couldn't save scrap stats:", ex)
-
-
-def _estimate_text():
-    s = state["earn"]["samples"]
-    if len(s) < 3 or s[-1][0] - s[0][0] < 20:
-        return "Measuring your earnings\u2026 (needs ~20 s)"
-    rate = (s[-1][1] - s[0][1]) / (s[-1][0] - s[0][0])
-    if rate <= 0:
-        return "Balance isn't going up yet"
-    mins = 1e15 / rate / 60
-    per = (f"{mins * 60:.0f} sec" if mins < 1 else f"{mins:.1f} min" if mins < 10
-           else f"{mins:.0f} min" if mins < 120 else f"{mins / 60:.1f} h")
-    return f"Earning ~{format_amount(rate * 60)}/min \u00b7 1 Qa \u2248 {per}"
 
 
 def fmt_duration(sec):
@@ -3349,27 +3402,20 @@ def run_clicker():
 
 def _run_clicker():
     next_click = time.perf_counter()
-    last_tick, next_sample = time.time(), 0.0
-    sct = mss.mss()
+    last_tick = time.time()
     while state["enabled"] and state["mode"] == "clicker" and not state["quit"]:
         now = time.time()
         want = cfg["clicker_window"].strip().lower()
         if want and want not in foreground_title().lower():
             state["status"] = f"Paused - {cfg['clicker_window']} isn't in front"
-            state["earn"]["prev"] = None          # don't count what's earned while paused
-            state["earn"]["samples"].clear()
+            state["earn"]["paused"] = True        # don't count what's earned while paused
             time.sleep(0.25)
             next_click = time.perf_counter()
             last_tick = time.time()
             continue
+        state["earn"]["paused"] = False
         state["active_secs"] += min(1.0, now - last_tick)   # only time actually running
         last_tick = now
-        if now >= next_sample:                    # check the balance every 5 seconds
-            next_sample = now + 5
-            try:
-                track_earnings(sct)
-            except Exception as e:
-                print("Balance read failed:", e)
         if cfg["clicker_kind"] == "potion":
             press(ikey())
             state["clicks"] += 1
@@ -3711,7 +3757,6 @@ def run_farm():
     _farm["loops"] = 0
     last_tick = time.time()
     sct = mss.mss()
-    next_sample = 0.0
     try:
         while running():
             if views and look["ppc"] is None and running():
@@ -3752,9 +3797,11 @@ def run_farm():
                     release_all()
                     was = set(held)
                     paused = time.perf_counter()
+                    state["earn"]["paused"] = True         # what comes in now isn't counted
                     while running() and want not in foreground_title().lower():
                         state["status"] = "Paused - Fortnite isn't in front"
                         time.sleep(0.2)
+                    state["earn"]["paused"] = False
                     t0 += time.perf_counter() - paused         # carry on where it stopped
                     for n in was:
                         key(n, True)
@@ -3763,12 +3810,6 @@ def run_farm():
                 now = time.time()
                 state["active_secs"] += min(1.0, now - last_tick)
                 last_tick = now
-                if now >= next_sample:
-                    next_sample = now + 5
-                    try:
-                        track_earnings(sct)
-                    except Exception as e:
-                        print("Balance read failed:", e)
                 ev = events[i]
                 if views and vi < len(views[0]) and time.perf_counter() - t0 >= views[0][vi]:
                     check(views[1][vi])                   # back on course if it drifted
@@ -4702,25 +4743,20 @@ def run_windows():
                 stats.config(text=f"Rolling for: {wanted_summary()}\nCost limit: {limit}",
                              wraplength=440)
             elif state["mode"] == "clicker":
-                where = (f"only while {cfg['clicker_window']} is in front"
-                         if cfg["clicker_window"] else "anywhere")
                 active = fmt_duration(state.get("active_secs", 0))
                 if cfg["clicker_kind"] == "farm":
                     reading.config(text=f"Auto Farm \u00b7 Time active: {active}")
                     pressed.config(text=f"Loops done: {_farm.get('loops', 0)} \u00b7 "
                                         f"{state['status'] or DASH}")
-                    what = "Walks your recorded route, only while Fortnite is in front"
                 elif cfg["clicker_kind"] == "potion":
                     reading.config(text=f"Potion Grab \u00b7 Time active: {active}")
                     pressed.config(text=f"Every {cfg['potion_interval']}s \u00b7 "
                                         f"{state['status'] or DASH}")
-                    what = f"Presses {ikey_label()} {where}"
                 else:
                     reading.config(text=f"Scrap Hit \u00b7 Time active: {active}")
                     pressed.config(text=f"Speed: {cfg['clicker_cps']}/s \u00b7 "
                                         f"{state['status'] or DASH}")
-                    what = f"Clicks where your mouse is, {where}"
-                stats.config(text=earnings_text() + "\n" + what, wraplength=440)
+                stats.config(text=earnings_text(), wraplength=440)
             else:
                 reading.config(text=f"Reading: {state['reading'] or DASH}")
                 pressed.config(text=f"Pressed: {state['pressed'] or DASH}")
@@ -4730,7 +4766,9 @@ def run_windows():
                                   f"Delay {int(cfg['press_delay'] * 1000)} ms \u00b7 "
                                   f"Inputs {state['inputs']} \u00b7 Area {area}", wraplength=440)
             hints.config(text=overlay_hints())
-        message.config(text=state["error"] or state["message"],
+        quiet = (state["enabled"] and state["mode"] == "clicker"     # just the numbers there
+                 and cfg["clicker_kind"] != "farm" and not state["menu_open"])
+        message.config(text=state["error"] or ("" if quiet else state["message"]),
                        fg=RED if state["error"] else DIM)
         # F9/F10 droid box - shown inside the overlay (in place of the next-rebirth lines)
         want_inv = bool(state["inv_lines"]) and time.time() < state["inv_until"]
